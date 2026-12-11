@@ -53,7 +53,7 @@ For refereeing or reviewing a piece of writing, there are two basic functions:
 
 I've phrased things so that the principles apply more broadly, but I'm thinking primarily of review for math journals.  In that setting, the first item corresponds to a "quick opinion".  **My position is that quick opinions should be 100% written by me, with no AI assistance at all.**  (If an editor requests one of me, they're presumably interested in knowing *my* opinion, not Claude's!)
 
-The second item corresponds to the verification aspect of "refereeing" or a "full report".  **My position is that verification for corrections must be done with AI assistance, and I will decline to do a full review for any journal that places restrictions on use of this tool.**  (Generally a referee is also expected to provide their opinion; that aspect of the job should be done by the person asked to do it, not AI, for the same reasons as above.)
+The second item corresponds to the verification aspect of "refereeing" or a "full report".  **My position is that verification for correctness must be done with AI assistance, and I will decline to do a full review for any journal that places restrictions on use of this tool.**  (Generally a referee is also expected to provide their opinion; that aspect of the job should be done by the person asked to do it, not AI, for the same reasons as above.)
 
 My views on the second part have changed radically in the last few months; I will try to explain in detail elsewhere.
 
