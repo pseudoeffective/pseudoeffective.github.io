@@ -68,3 +68,7 @@ The distinction is basically: in the past, would you have used a form letter?  I
 ***
 
 **Personal correspondence and emails should always be 100% human.**  (I hope this one is obvious enough to require no further comment!)
+
+***
+
+*Thanks to Andrey Gogolyev and Liz Vivas for discussions the helped shape my views.*
