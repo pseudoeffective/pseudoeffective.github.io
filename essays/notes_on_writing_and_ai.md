@@ -59,7 +59,7 @@ My views on the second part have changed radically in the last few months; I wil
 
 ***
 
-There are also various kinds of writing the serve an institutional or purely formal purpose.  Often the point is essentially to stamp a seal of approval, by attaching your name to a statement.  In such cases, nearly full LLM use seems like it could be appropriate.
+There are also various kinds of writing that serve an institutional or purely formal purpose.  Often the point is essentially to stamp a seal of approval, by attaching your name to a statement.  In such cases, nearly full LLM use seems like it could be appropriate.
 
 Things like letters of recommendation may or may not fall into this category.  A letter meant to demonstrate personal familiarity --- say, supporting an academic job application at the post-grad level, or an external letter in support of a tenure case --- deserves a fully or at least mostly human touch.  On the other hand, for a letter supporting an application to an internship by a student who attended your 70-person calculus lecture, LLM use seems fine.
 
