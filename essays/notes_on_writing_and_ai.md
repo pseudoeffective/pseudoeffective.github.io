@@ -71,4 +71,4 @@ The distinction is basically: in the past, would you have used a form letter?  I
 
 ***
 
-*Thanks to Andrey Gogolyev and Liz Vivas for discussions the helped shape my views.*
+*Thanks to Andrey Gogolyev and Liz Vivas for discussions that helped shape my views.*
