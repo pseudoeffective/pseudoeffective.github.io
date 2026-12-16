@@ -9,6 +9,9 @@
      [data-b="k"]       shown from beat k on, and stays (data-b="k-m": beats k to m only)
    A frame with class "free" is an ordinary screen (no pinning, no beats), for applets.
 
+   A frame may have more ticks than beats: the extra steps keep its last beat as it is, so
+   the frame stays on screen a little longer.
+
    Beat modes. data-beats="stack" (the default) keeps the earlier beats of a frame on screen,
    dimmed, under which the new one appears; when the column is full, the stack slides up and
    the oldest text fades out at the top. data-beats="replace" shows one beat at a time, each
@@ -16,7 +19,8 @@
    for that frame. (In stack mode data-beat="k-m" removes the beat after step m.)
 
    Also builds the little beat counter in each .frame-head and the rail of frames at the
-   left edge of the window. Without JavaScript nothing is pinned and everything is shown. */
+   left edge of the window: one mark per frame, plus any other section with data-rail
+   (data-mark="square" on a section draws its mark as a square). Without JavaScript nothing is pinned and everything is shown. */
 (function () {
   'use strict';
   var frames = Array.prototype.slice.call(document.querySelectorAll('.frame'));
@@ -37,6 +41,7 @@
     var beats = Array.prototype.slice.call(frame.querySelectorAll('.backdrop [data-beat]')).map(function (el) {
       return { el: el, r: range(el.getAttribute('data-beat'), true) };
     });
+    var lastBeat = beats.reduce(function (m, it) { return Math.max(m, it.r[0]); }, 1);
     // the beat counter
     var head = frame.querySelector('.frame-head'), pips = [];
     if (head && n > 1) {
@@ -67,16 +72,18 @@
         it.el.classList.toggle('on', on);
         it.el.classList.toggle('off', !on && it.r[0] <= k);
       });
+      // steps past the last beat (extra ticks, to let a frame linger) keep the last beat current
+      var kb = Math.min(k, lastBeat);
       beats.forEach(function (it) {
-        var cur = it.r[0] <= k && k <= it.r[1], on = cur;
+        var cur = it.r[0] <= kb && kb <= it.r[1], on = cur;
         if (mode === 'stack') {
           var end = it.el.getAttribute('data-beat').indexOf('-') > 0 ? it.r[1] : Infinity;
-          on = it.r[0] <= k && k <= end;
+          on = it.r[0] <= kb && kb <= end;
           it.el.classList.toggle('current', cur);
-          it.el.classList.toggle('fresh', cur && k > prev);
+          it.el.classList.toggle('fresh', cur && kb > Math.min(prev, lastBeat));
         }
         it.el.classList.toggle('on', on);
-        it.el.classList.toggle('past', !on && it.r[1] < k);
+        it.el.classList.toggle('past', !on && it.r[1] < kb);
         it.el.setAttribute('aria-hidden', on ? 'false' : 'true');
       });
       frame._layout();
@@ -108,21 +115,30 @@
   var rail = document.createElement('nav');
   rail.className = 'rail';
   rail.setAttribute('aria-label', 'Frames');
-  frames.forEach(function (f, i) {
+  // every frame gets a mark, and so does any other section marked data-rail (e.g. the references);
+  // data-mark="square" on a section makes its mark a square instead of a circle
+  var marked = Array.prototype.slice.call(document.querySelectorAll('.frame, [data-rail]'));
+  marked.forEach(function (f, i) {
     if (!f.id) f.id = 'frame-' + (i + 1);
     var a = document.createElement('a');
     a.href = '#' + f.id;
     a.title = f.getAttribute('data-title') || ('frame ' + (i + 1));
     a.setAttribute('aria-label', a.title);
-    if (f.classList.contains('free')) a.className = 'free';
+    if (f.classList.contains('free')) a.classList.add('free');
+    if (f.getAttribute('data-mark') === 'square') a.classList.add('square');
     rail.appendChild(a);
     f._rail = a;
   });
   document.body.appendChild(rail);
   var io2 = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) { if (e.isIntersecting) frames.forEach(function (f) { f._rail.classList.toggle('on', f === e.target); }); });
+    entries.forEach(function (e) { if (e.isIntersecting) marked.forEach(function (f) { f._rail.classList.toggle('on', f === e.target); }); });
   }, { rootMargin: '-50% 0px -50% 0px' });
-  frames.forEach(function (f) { io2.observe(f); });
+  marked.forEach(function (f) { io2.observe(f); });
+  // a short last section may never reach the middle of the window: light it at the bottom of the page
+  window.addEventListener('scroll', function () {
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2)
+      marked.forEach(function (f, i) { f._rail.classList.toggle('on', i === marked.length - 1); });
+  }, { passive: true });
 
   /* keyboard: j / k (or ArrowDown / ArrowUp with Alt) step to the next / previous beat */
   var stops = [];

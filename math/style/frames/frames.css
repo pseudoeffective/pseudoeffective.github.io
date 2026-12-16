@@ -280,6 +280,7 @@ button, input, select { font: inherit; color: inherit; }
 .rail { position: fixed; left: 0.6rem; top: 50%; transform: translateY(-50%); z-index: 20; display: flex; flex-direction: column; gap: 0.5rem; }
 .rail a { display: block; width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 1px solid var(--muted); opacity: 0.6; }
 .rail a.free { border-radius: 1px; }
+.rail a.square { border-radius: 1px; }   /* data-mark="square" on a section */
 .rail a:hover { opacity: 1; }
 .rail a.on { background: var(--title); border-color: var(--title); opacity: 1; }
 
