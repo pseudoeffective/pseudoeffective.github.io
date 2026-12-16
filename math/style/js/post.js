@@ -189,3 +189,39 @@
     label();
   });
 })();
+
+/* 5. Trying other designs. With ?design=NAME in the address the page uses
+   style/designs/NAME.css in place of its own (the <head> swaps the stylesheet before the
+   first paint), and a small menu in the lower corner switches between the designs listed
+   here, in place, keeping the reading position. Without ?design= nothing is shown. */
+(function () {
+  'use strict';
+  var DESIGNS = ['amsart', 'tufte', 'rubric', 'seminar', 'plain'];
+  var link = document.getElementById('design');
+  var params;
+  try { params = new URLSearchParams(location.search); } catch (e) { return; }
+  if (!link || !params.has('design')) return;
+  var base = link.getAttribute('href').replace(/[^\/]*\.css$/, '');
+  var current = link.getAttribute('href').slice(base.length).replace(/\.css$/, '');
+  var menu = document.createElement('select');
+  menu.className = 'design-menu';
+  menu.setAttribute('aria-label', 'Design');
+  menu.title = 'Design (style/designs/)';
+  DESIGNS.concat(DESIGNS.indexOf(current) < 0 ? [current] : []).forEach(function (name) {
+    var o = document.createElement('option');
+    o.value = o.textContent = name;
+    if (name === current) o.selected = true;
+    menu.appendChild(o);
+  });
+  menu.addEventListener('change', function () {
+    var name = menu.value, y = window.scrollY / Math.max(1, document.documentElement.scrollHeight);
+    link.onload = function () {
+      window.scrollTo(0, y * document.documentElement.scrollHeight);
+      window.dispatchEvent(new Event('resize'));  /* refit the wide formulas */
+    };
+    link.href = base + name + '.css';
+    params.set('design', name);
+    try { history.replaceState(null, '', '?' + params.toString() + location.hash); } catch (e) {}
+  });
+  document.body.appendChild(menu);
+})();

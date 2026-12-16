@@ -1,0 +1,321 @@
+/* frames.css — the "frames" design: a talk rewritten as a scrolling page of full-screen frames.
+
+   Each frame is one screen that stays pinned while the reader scrolls through it; text
+   appears on it a paragraph ("beat") at a time, and the pictures and formulas of the frame
+   build up as the beats go by (style/frames/frames.js). Frames with class "free" are
+   ordinary screens, for applets. Colours and fonts are those of the slide version
+   (style/deck/): a slate background, terminal-green titles, chalk-white text, light green
+   for defined terms, orange for asides; dark by default, light on request.
+
+   Layout of a frame (desktop): the head (number, title, beat counter) top left; the text
+   column (.col, holding the .beats) on the left; the .stage, with the frame's pictures and
+   formulas, on the right; optionally a faint .backart behind everything. Sizes on the stage
+   are in container units of the frame (cqw, cqh), so a frame looks the same at every
+   window size; the text is in rem, for reading. */
+
+/* ------------------------------------------------------------------ tokens */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #262729;
+  --board: #333436;
+  --board-edge: #3f4043;
+  --fg: #eceae4;
+  --muted: #a6a49d;
+  --rule: #4b4c50;
+  --surface: #2e2f32;
+  --card: rgba(38, 39, 41, 0.9);
+  --title: #39f02f;         /* the slides' monospace titles */
+  --term: #94d153;          /* defined terms (light green on the slides) */
+  --note: #f3a33d;          /* asides, annotations (orange) */
+  --alarm: #e5463d;
+  --ref: #b6d98c;
+  --cite: #b6d98c;
+  --url: #f6bd6e;
+  --target: #4a4227;
+  --selection: #4f5a3c;
+  --paper: #fbfbf8;         /* the white panels of pasted figures */
+  --pipe: #1d63c9;
+  --blank-fill: #fde0c2;
+  --blank-edge: #ef9a3e;
+  --grid: #e6e6e3;
+  --font-text: "Charter", "XCharter", "Bitstream Charter", Georgia, serif;
+  --font-mono: "IBM Plex Mono", "Andale Mono", Menlo, ui-monospace, monospace;
+  --font-display: var(--font-mono);
+  --measure: 31rem;
+}
+/* dark is the default whatever the system setting (the page head marks it); light on request */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f3ee;
+  --board: #ffffff;
+  --board-edge: #dddbd2;
+  --fg: #1d1d1b;
+  --muted: #5f5d56;
+  --rule: #d6d3c8;
+  --surface: #ebe9e1;
+  --card: rgba(244, 243, 238, 0.93);
+  --title: #0d7f1c;
+  --term: #3b7d0f;
+  --note: #b65f00;
+  --alarm: #c52b22;
+  --ref: #2b6b12;
+  --cite: #2b6b12;
+  --url: #9a4b00;
+  --target: #fff1b0;
+  --selection: #d7e9c4;
+}
+
+/* ------------------------------------------------------------------ base */
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 112.5%; -webkit-text-size-adjust: 100%; }
+@media (min-width: 1300px) { html { font-size: 118.75%; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-text);
+  line-height: 1.5;
+  overflow-x: clip;
+  font-kerning: normal;
+}
+::selection { background: var(--selection); }
+a { color: var(--url); text-decoration: none; }
+a:hover, a:focus-visible { text-decoration: underline; text-underline-offset: 0.15em; }
+a.ref, .cite a { color: var(--cite); }
+.katex { font-size: 1.07em; }
+.katex-display { margin: 0.6em 0; overflow-x: auto; overflow-y: hidden; padding: 0.1em 0; }
+.term { color: var(--term); font-style: normal; }
+.note { color: var(--note); }
+.mono { font-family: var(--font-mono); font-size: 0.88em; }
+.nobr { white-space: nowrap; }
+[id] { scroll-margin-top: 1rem; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--term); outline-offset: 2px; }
+
+/* until post.js has typeset the formulas, hide the TeX (as css/06-math.css does) */
+.js:not(.math-title) .title-block,
+.js:not(.math-ready) main > :not(.title-block) { visibility: hidden; }
+
+/* ------------------------------------------------------------------ fixed chrome */
+.theme-toggle {
+  position: fixed; top: 0.7rem; right: 0.7rem; z-index: 30;
+  display: grid; place-items: center; width: 2.2rem; height: 2.2rem; padding: 0;
+  border: 1px solid var(--rule); border-radius: 50%;
+  background: var(--bg); color: var(--muted); cursor: pointer; opacity: 0.75;
+}
+.theme-toggle:hover { opacity: 1; color: var(--fg); }
+.theme-toggle svg { width: 1.05rem; height: 1.05rem; }
+.theme-toggle .icon-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+
+/* ------------------------------------------------------------------ applets */
+/* applets (controls in the monospace, like a terminal) */
+.applet { margin: 1.5rem 0 0.5rem; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0.7rem 0; font: 0.8rem/1.3 var(--font-mono); color: var(--muted); }
+.controls label { display: inline-flex; align-items: center; gap: 0.45rem; }
+.controls input[type="text"], .controls input[type="number"], .controls select {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 3px;
+  padding: 0.3rem 0.5rem; font: 0.85rem var(--font-mono); color: var(--fg);
+}
+.controls input[type="text"] { width: 14rem; max-width: 60vw; }
+.controls input[type="number"] { width: 4.5rem; }
+.controls input[type="range"] { accent-color: var(--term); width: 9rem; }
+.controls input[type="checkbox"] { accent-color: var(--term); }
+.btn {
+  font: 600 0.78rem/1 var(--font-mono);
+  background: transparent; color: var(--title);
+  border: 1px solid var(--title); border-radius: 3px;
+  padding: 0.45rem 0.7rem; cursor: pointer;
+}
+.btn:hover { background: var(--title); color: var(--bg); }
+.btn[aria-pressed="true"] { background: var(--title); color: var(--bg); }
+.btn.quiet { color: var(--muted); border-color: var(--rule); }
+.btn.quiet:hover { background: var(--surface); color: var(--fg); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.readout { font: 0.8rem/1.5 var(--font-mono); color: var(--muted); min-height: 1.5em; }
+.readout b { color: var(--fg); font-weight: 600; }
+.readout .good { color: var(--term); }
+.readout .bad { color: var(--alarm); }
+.output { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 0.7rem 0.9rem; margin: 0.6rem 0; overflow-x: auto; }
+.output .katex { font-size: 1em; }
+.applet-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.2rem; align-items: start; }
+.panel { background: var(--paper); border-radius: 3px; padding: 0.4rem; box-shadow: 0 0 0 1px var(--board-edge); }
+.panel canvas, .panel svg { display: block; width: 100%; height: auto; }
+.panel-caption { font: 0.74rem/1.4 var(--font-mono); color: var(--muted); margin-top: 0.4rem; text-align: center; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); gap: 0.6rem; margin-top: 0.8rem; }
+.gallery figure { margin: 0; text-align: center; }
+.gallery figure .panel { padding: 0.15rem; }
+.gallery figcaption { font-size: 0.72rem; color: var(--muted); margin-top: 0.15rem; }
+.gallery figure.cur .panel { box-shadow: 0 0 0 2px var(--term); }
+
+/* ------------------------------------------------------------------ figures drawn by schubert.js */
+.bpd-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.bpd-svg .bpd-bg { fill: var(--paper); }
+.bpd-svg .bpd-grid { stroke: var(--grid); stroke-width: 0.03; fill: none; }
+.bpd-svg .bpd-frame { fill: none; stroke: #8a8a86; stroke-width: 0.05; }
+.bpd-svg .bpd-blank { fill: var(--blank-fill); stroke: var(--blank-edge); stroke-width: 0.06; }
+.bpd-svg .bpd-blank.hl { fill: #ffc58a; }
+.bpd-svg .bpd-pipe { fill: none; stroke: var(--pipe); stroke-width: 0.085; stroke-linecap: butt; }
+.bpd-svg .bpd-label { font: 0.5px var(--font-text); fill: var(--fg); text-anchor: middle; }
+.bpd-svg .bpd-selected { fill: rgba(57, 240, 47, 0.25); stroke: #1aa312; stroke-width: 0.08; }
+.bpd-svg.clickable rect, .bpd-svg.clickable path { cursor: pointer; }
+.perm-svg { display: block; width: 100%; height: auto; }
+.perm-svg .perm-bg { fill: var(--paper); }
+.perm-svg .perm-grid { stroke: #dcdcd8; stroke-width: 0.04; fill: none; }
+.perm-svg .perm-dot { fill: #111; }
+.perm-svg .perm-dot.red { fill: #e2231a; }
+.tile { display: inline-block; width: 6.4cqh; vertical-align: middle; }
+.tiles { display: flex; align-items: center; gap: 2.6cqw; margin: 2.5cqh 0 0 1.5cqw; }
+
+/* ------------------------------------------------------------------ frames */
+.frame { position: relative; }
+.backdrop {
+  position: relative;
+  height: 100vh; height: 100svh;
+  overflow: hidden;
+  container-type: size;
+  background: var(--bg);
+}
+.js .frame:not(.free) > .backdrop { position: sticky; top: 0; }
+.track { display: none; }
+.js .track { display: block; position: relative; margin-top: -100vh; margin-top: -100svh; padding-bottom: 50vh; pointer-events: none; }
+.tick { display: block; height: 70vh; height: 70svh; }
+
+/* a hairline between frames, so that the turn from one to the next is visible */
+.frame + .frame > .backdrop { box-shadow: 0 -1px 0 var(--rule); }
+
+.frame-head {
+  position: absolute; left: 5cqw; top: 4.5cqh; z-index: 3;
+  display: flex; align-items: baseline; gap: 0.9em;
+  margin: 0;
+  font: 700 clamp(0.8rem, 2.3cqh, 1.25rem)/1.2 var(--font-mono);
+  color: var(--title);
+}
+.frame-head .n { color: var(--muted); font-weight: 400; }
+/* the beat counter next to each frame title: hidden; change "none" to "inline-flex" to show it */
+.pips { display: none; gap: 0.32em; margin-left: 0.4em; transform: translateY(-0.12em); }
+.pips i { display: block; width: 0.42em; height: 0.42em; border-radius: 50%; border: 1px solid var(--rule); transition: background 0.3s, border-color 0.3s; }
+.pips i.on { background: var(--term); border-color: var(--term); }
+
+.col {
+  position: absolute; z-index: 2;
+  left: 5cqw; top: 12cqh; bottom: 7cqh;
+  width: min(32rem, 35cqw);
+  display: grid; align-content: center;
+}
+.beats { display: grid; }
+.beat { grid-area: 1 / 1; align-self: center; font-size: 1.08rem; line-height: 1.55; hyphens: auto; -webkit-hyphens: auto; }
+.beat p { margin: 0; }
+.beat p + p, .beat p + .eq, .beat .eq + p { margin-top: 0.75em; }
+.beat .note { font-size: 0.85em; color: var(--muted); }
+.beat .lead::first-letter { color: var(--term); }
+.js .beat {
+  opacity: 0; visibility: hidden; transform: translateY(1.4rem);
+  transition: opacity 0.4s ease, transform 0.5s ease, visibility 0s linear 0.5s;
+}
+.js .beat.past { transform: translateY(-1.4rem); }
+.js .beat.on {
+  opacity: 1; visibility: visible; transform: none;
+  transition: opacity 0.55s ease 0.15s, transform 0.65s cubic-bezier(.2,.7,.3,1) 0.15s, visibility 0s;
+}
+
+.stage {
+  position: absolute; z-index: 1;
+  left: calc(9cqw + min(32rem, 35cqw)); right: 5cqw; top: 11cqh; bottom: 6cqh;
+  font-size: 3.2cqh; line-height: 1.35;
+}
+.stage p { margin: 0; }
+.js .stage [data-b] { opacity: 0; transform: translateY(0.8cqh); transition: opacity 0.5s ease, transform 0.6s ease; }
+.js .stage [data-b].on { opacity: 1; transform: none; }
+.js .stage [data-b].off { opacity: 0; transform: none; pointer-events: none; }
+.js .stage [data-b]:not(.on) { pointer-events: none; }
+
+/* beat mode "stack" (the default; frames.js): earlier beats stay, dimmed; the stack is
+   centred in the column, and once it no longer fits it slides up, fading at the top */
+.beats-stack .col { display: block; overflow: hidden; }
+.beats-stack .col.overflow {
+  -webkit-mask-image: linear-gradient(transparent 0, #000 14%, #000 100%);
+  mask-image: linear-gradient(transparent 0, #000 14%, #000 100%);
+}
+.js .beats-stack .beats { display: block; position: absolute; left: 0; right: 0; top: 0; transition: transform 0.7s cubic-bezier(.2,.7,.3,1); }
+.js .beats-stack .beat { display: none; opacity: 1; visibility: visible; transform: none; transition: opacity 0.5s ease; }
+.js .beats-stack .beat.on { display: block; opacity: 0.4; }
+.js .beats-stack .beat.on.current { opacity: 1; }
+.js .beats-stack .beat + .beat { margin-top: 1.1em; }
+.js .beats-stack .beat.fresh { animation: beat-in 0.7s cubic-bezier(.2,.7,.3,1); }
+@keyframes beat-in { from { opacity: 0; transform: translateY(1.2rem); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .js .beat, .js .beat.on, .js .beat.past, .js .stage [data-b] { transform: none; transition: opacity 0.2s; }
+  .js .beats-stack .beats { transition: none; }
+  .js .beats-stack .beat.fresh { animation: none; }
+}
+
+.backart { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.backart .glyph { position: absolute; right: -3cqw; bottom: -18cqh; font-size: 110cqh; line-height: 1; color: var(--fg); opacity: 0.04; }
+.backart .glyph .katex { font-size: 1em; }
+
+/* stage building blocks */
+.stage .label { font: 600 0.6em/1.2 var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.stage .term, .stage .k { color: var(--term); }
+.stage .ann { color: var(--note); font-size: 0.78em; }
+.stage .box { border: 0.25cqh solid var(--term); border-radius: 3px; padding: 1.4cqh 2cqw; }
+.stage .center { text-align: center; }
+.paper { background: var(--paper); border-radius: 3px; box-shadow: 0 0 0 1px var(--board-edge), 0 1.2cqh 3cqh rgba(0,0,0,0.25); }
+
+/* free frames: an ordinary screen, text column and applet side by side */
+.frame.free > .backdrop {
+  height: auto; min-height: 100vh; min-height: 100svh; overflow: visible; container-type: inline-size;
+  display: grid; grid-template-columns: min(34rem, 38vw) minmax(0, 1fr); gap: 5vw; align-items: center;
+  padding: 7rem 5vw 4rem;
+}
+.frame.free .frame-head { left: 5vw; top: 2.2rem; font-size: 1.1rem; }
+.frame.free .col, .frame.free .stage { position: static; width: auto; font-size: inherit; }
+.frame.free .col p { margin: 0 0 0.8em; font-size: 1.05rem; line-height: 1.55; }
+
+/* the rail of frames, left edge (the right edge belongs to the scroll bar) */
+.rail { position: fixed; left: 0.6rem; top: 50%; transform: translateY(-50%); z-index: 20; display: flex; flex-direction: column; gap: 0.5rem; }
+.rail a { display: block; width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 1px solid var(--muted); opacity: 0.6; }
+.rail a.free { border-radius: 1px; }
+.rail a:hover { opacity: 1; }
+.rail a.on { background: var(--title); border-color: var(--title); opacity: 1; }
+
+
+/* text frames: no stage, the beats in a centred column (class "text-frame") */
+.text-frame .col { left: 50%; transform: translateX(-50%); width: min(45rem, 75cqw); top: 12cqh; bottom: 12cqh; }
+.text-frame .beat { font-size: 1.22rem; line-height: 1.6; }
+.text-frame .beat p + p { margin-top: 0.9em; }
+.js .text-frame.beats-stack .beat + .beat { margin-top: 1.3em; }
+html:not(.js) .text-frame .backdrop { grid-template-columns: minmax(0, 38rem); justify-content: center; }
+
+/* without JavaScript: frames are ordinary screens, all beats shown one after another */
+html:not(.js) .backdrop { height: auto; min-height: 100vh; display: grid; grid-template-columns: 34rem 1fr; gap: 4rem; padding: 6rem 5vw 4rem; container-type: inline-size; }
+html:not(.js) .col, html:not(.js) .stage { position: static; width: auto; }
+html:not(.js) .beats { display: block; }
+html:not(.js) .beat + .beat { margin-top: 1em; }
+
+
+/* ------------------------------------------------------------------ narrow windows
+   (to be designed; for now the frames stack: text above, stage below) */
+/*
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .col { left: 6vw; right: 6vw; width: auto; top: 9cqh; bottom: auto; height: 40cqh; }
+  .stage { left: 6vw; right: 6vw; top: 52cqh; bottom: 3cqh; font-size: 2.4cqh; }
+  .frame.free > .backdrop { grid-template-columns: 1fr; }
+  .text-frame .col { transform: none; height: auto; bottom: 8cqh; }
+}
+*/
+
+/* ------------------------------------------------------------------ narrow windows
+   (applies to all frames EXCEPT text-frames) */
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .frame:not(.text-frame) .col { left: 6vw; right: 6vw; width: auto; top: 9cqh; bottom: auto; height: 40cqh; }
+  .frame:not(.text-frame) .stage { left: 6vw; right: 6vw; top: 52cqh; bottom: 3cqh; font-size: 2.4cqh; }
+  .frame.free:not(.text-frame) > .backdrop { grid-template-columns: 1fr; }
+  
+  /* We completely drop any special mobile rules for .text-frame here, 
+     allowing it to cleanly fall back to your desktop min(45rem, 75cqw) rules. */
+}

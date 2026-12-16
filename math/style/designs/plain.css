@@ -1,0 +1,65 @@
+/* Design "plain": the default without the title screen. The page opens like the first page of
+   an amsart preprint: the title in bold capitals, the authors in small capitals, the date,
+   and the abstract in a narrower block, all at the top, with no background composition and no
+   scrolling stage. Computer Modern everywhere, the margin included. Colours as in the default. */
+
+:root {
+  --font-display: var(--font-text);
+}
+
+/* ---------------------------------------------------------------- the title block, static */
+.landing-art, .scroll-cue { display: none !important; }
+.landing, .js .landing-stage > .landing {
+  position: static;
+  height: auto;
+  min-height: 0;
+  padding: 4.5rem 0 0.5rem;
+}
+.js .landing-stage { height: auto; }
+.js .landing h1.landing-text,
+.js .landing .front-note,
+.js .landing-stage .landing .front-note {
+  position: static;
+  transform: none;
+  opacity: 1;
+  width: auto;
+  pointer-events: auto;
+}
+.js .landing h1.landing-text { max-width: 30rem; }
+.js .stage-anchor { position: static; }
+
+.title-block h1 {
+  font-size: 1.22rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.35;
+  max-width: 30rem;
+}
+.landing .front-note { margin-top: 1.3rem; max-width: 30rem; font-size: 1rem; line-height: 1.3; }
+.front-note .authors { font-size: 1em; margin-bottom: 0.4em !important; }
+.front-note .date { margin-top: 0 !important; margin-bottom: 1.6em !important; font-size: 0.9em; }
+/* the abstract after the date, small and justified, with a run-in head, as in amsart */
+.front-note { display: flex; flex-direction: column; }
+.front-note .date { order: 1; }
+.front-note .abstract { order: 2; }
+.front-note .abstract {
+  font-style: normal;
+  font-size: 0.9rem;
+  text-align: justify;
+  text-wrap: wrap;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+.front-note .abstract em { font-style: italic; }
+.front-note .abstract + .abstract { text-indent: 1.1em; }
+.front-note .abstract-head {
+  display: inline;
+  margin-right: 0.4em;
+  font-size: 1em;
+  color: var(--fg);
+}
+.front-note .abstract-head::after { content: "."; }
+
+/* the contents start level with the first section */
+@media (min-width: 1380px) { .toc { margin-top: 2.5rem; } }
+@media (max-width: 1379px) { .toc { margin-top: 2rem; } }

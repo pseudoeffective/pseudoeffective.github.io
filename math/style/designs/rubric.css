@@ -1,0 +1,149 @@
+/* Design "rubric": an old-style book. EB Garamond on ivory, with its true small capitals and
+   old-style figures; the title, section numbers, theorem names and cross-references printed
+   in red (rubrication); a fleuron between sections and a red initial at the start of the
+   paper. Paragraphs indented and justified, as in the default. The math stays Computer
+   Modern (KaTeX). */
+
+@import url("rubric-fonts.css");
+
+:root {
+  color-scheme: light;
+  --bg: #fbf7ee;
+  --fg: #221f1a;
+  --muted: #6e6455;
+  --rule: #d9cdb5;
+  --surface: #f3ecdc;
+  --red: #a42a1c;
+  --ref: #a42a1c;
+  --cite: #6a5531;
+  --url: #2c5868;
+  --target: #f4e2b0;
+  --selection: #eadfc6;
+
+  --font-text: "EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif;
+  --font-display: var(--font-text);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1b1814;
+    --fg: #ece3d2;
+    --muted: #b5a891;
+    --rule: #4a4136;
+    --surface: #24201b;
+    --red: #e3735f;
+    --ref: #e3735f;
+    --cite: #d3b585;
+    --url: #8ec3d2;
+    --target: #46391d;
+    --selection: #433a2e;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1b1814;
+  --fg: #ece3d2;
+  --muted: #b5a891;
+  --rule: #4a4136;
+  --surface: #24201b;
+  --red: #e3735f;
+  --ref: #e3735f;
+  --cite: #d3b585;
+  --url: #8ec3d2;
+  --target: #46391d;
+  --selection: #433a2e;
+}
+
+/* ---------------------------------------------------------------- text */
+body { font-size: 1.12rem; line-height: 1.36; }
+.paper, .front-note { font-variant-numeric: oldstyle-nums; }
+.katex { font-size: 0.92em; }
+.sc { letter-spacing: 0.04em; }
+
+/* the red initial of the first paragraph of the paper */
+.sec:first-of-type > h2 + p::first-letter {
+  color: var(--red);
+  font-variant-numeric: lining-nums;
+}
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  .sec:first-of-type > h2 + p::first-letter {
+    -webkit-initial-letter: 3;
+    initial-letter: 3;
+    margin-right: 0.12em;
+  }
+}
+@supports not ((initial-letter: 3) or (-webkit-initial-letter: 3)) {
+  .sec:first-of-type > h2 + p::first-letter {
+    float: left;
+    font-size: 3.55em;
+    line-height: 0.8;
+    padding: 0.07em 0.08em 0 0;
+  }
+}
+
+/* ---------------------------------------------------------------- headings */
+.sec { margin-top: 2.8rem; }
+.sec h2 {
+  font-size: 1.3rem;
+  font-weight: 400;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  margin-bottom: 1.1rem;
+}
+.secnum { color: var(--red); }
+/* a fleuron before every section but the first */
+.sec ~ .sec > h2::before {
+  content: "\2767";
+  display: block;
+  margin: 0 0 0.9rem;
+  color: var(--red);
+  font-size: 1.25em;
+  font-variant: normal;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.sec h3 { font-size: 1.08rem; font-weight: 400; font-style: italic; }
+
+/* theorem names: red small capitals; remarks: red italic */
+.thm-name {
+  font-weight: 400;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  color: var(--red);
+}
+.thm-remark .thm-name { font-variant: normal; letter-spacing: 0; }
+.qed { color: var(--red); }
+.fig-name, .addresses .addr-name { color: var(--red); }
+
+/* ---------------------------------------------------------------- contents and margin */
+@media (min-width: 1380px) { .toc { margin-top: 2.8rem; } }
+.toc { font-size: 1.02rem; }
+.toc-num { color: var(--red); }
+
+.margin-note, .sidenote, .footnotes, .fig figcaption {
+  font-family: var(--font-text);
+  font-size: 0.88rem;
+  line-height: 1.36;
+}
+.progress-bar { border-color: var(--muted); }
+.progress-fill { background: var(--red); }
+
+/* ---------------------------------------------------------------- title screen */
+.title-block h1 {
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  color: var(--red);
+  font-variant-numeric: lining-nums;
+  line-height: 1.3;
+}
+.title-block h1::after {
+  content: "\2767";
+  display: block;
+  margin-top: 0.5em;
+  font-size: 0.75em;
+  letter-spacing: 0;
+}
+.front-note { font-size: 1.12rem; line-height: 1.42; }
+.front-note .abstract-head { color: var(--red); font-size: 0.95em; }
+.art-image img { filter: grayscale(1) sepia(0.35) contrast(1.05); }
+:root[data-theme="dark"] .art-image img { filter: grayscale(1) invert(1) sepia(0.3) brightness(0.9); }

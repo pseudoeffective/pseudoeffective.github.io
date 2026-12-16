@@ -1,0 +1,165 @@
+/* Design "seminar": modern lecture notes. Source Serif 4 for the text, Source Sans 3 for the
+   title, headings, contents, theorem heads and margin; one blue accent. Headings flush left
+   under a hairline; theorems set upright in tinted boxes, keyed by colour (results blue,
+   definitions and examples green, remarks grey); paragraphs separated by space, ragged right.
+   The math stays Computer Modern (KaTeX), set a little larger to match the bigger x-height. */
+
+@import url("seminar-fonts.css");
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --fg: #1c2028;
+  --muted: #5a6170;
+  --rule: #dde1e8;
+  --surface: #f5f7fa;
+  --accent: #2b55c2;
+  --accent-bg: #f1f4fc;
+  --green: #1d7a52;
+  --green-bg: #f0f7f3;
+  --ref: #2b55c2;
+  --cite: #1d7a52;
+  --url: #b0451f;
+  --target: #fff1b0;
+  --selection: #d9e2f7;
+
+  --font-text: "Source Serif 4", "Source Serif Pro", Georgia, serif;
+  --font-display: "Source Sans 3", "Source Sans Pro", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #14171c;
+    --fg: #e5e8ee;
+    --muted: #a2aab8;
+    --rule: #333944;
+    --surface: #1b1f26;
+    --accent: #8fadff;
+    --accent-bg: #1a2133;
+    --green: #77d3a4;
+    --green-bg: #17261f;
+    --ref: #8fadff;
+    --cite: #77d3a4;
+    --url: #ffa684;
+    --target: #453b14;
+    --selection: #2b3650;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14171c;
+  --fg: #e5e8ee;
+  --muted: #a2aab8;
+  --rule: #333944;
+  --surface: #1b1f26;
+  --accent: #8fadff;
+  --accent-bg: #1a2133;
+  --green: #77d3a4;
+  --green-bg: #17261f;
+  --ref: #8fadff;
+  --cite: #77d3a4;
+  --url: #ffa684;
+  --target: #453b14;
+  --selection: #2b3650;
+}
+
+/* ---------------------------------------------------------------- text */
+body { font-size: 0.92rem; line-height: 1.55; }
+.katex { font-size: 1.08em; }
+
+.paper p { text-align: left; }
+.paper p + p, .thm + p, .proof + p, .fig + p,
+.thm > p + p, .proof > p + p { text-indent: 0; margin-top: 0.8em; }
+
+/* ---------------------------------------------------------------- headings */
+.sec { margin-top: 3rem; }
+.sec h2 {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 600;
+  font-variant: normal;
+  letter-spacing: -0.005em;
+  line-height: 1.25;
+  text-align: left;
+  border-top: 1px solid var(--rule);
+  padding-top: 1.1rem;
+  margin-bottom: 1rem;
+}
+.secnum { color: var(--accent); margin-right: 0.15em; }
+.sec h3 { font-family: var(--font-display); font-size: 1.12rem; font-weight: 600; margin: 1.8rem 0 0.5rem; }
+
+/* ---------------------------------------------------------------- theorems */
+.thm {
+  --line: var(--accent);
+  --tint: var(--accent-bg);
+  margin: 1.2em 0;
+  padding: 0.7em 1em 0.75em;
+  border-left: 3px solid var(--line);
+  border-radius: 0 6px 6px 0;
+  background: var(--tint);
+}
+.thm-definition { --line: var(--green); --tint: var(--green-bg); }
+.env-example { --tint: transparent; }
+.thm-remark { --line: var(--rule); --tint: transparent; }
+.thm-plain p, .thm-plain li { font-style: normal; }
+.thm-plain em { font-style: italic; }
+.thm-head { font-family: var(--font-display); }
+.thm-name { font-weight: 600; color: var(--line); }
+.thm-remark .thm-name { font-style: normal; font-weight: 600; color: var(--muted); }
+.thm:target { background: var(--target); box-shadow: none; border-radius: 0 6px 6px 0; }
+
+.proof { margin: 1em 0 1.2em; }
+.proof-head { font-family: var(--font-display); font-style: normal; font-weight: 600; color: var(--muted); }
+.qed { color: var(--accent); }
+
+/* ---------------------------------------------------------------- contents and margin */
+@media (min-width: 1380px) { .toc { margin-top: 3rem; } }
+.toc { font-family: var(--font-display); font-size: 0.9rem; line-height: 1.3; }
+.toc li { margin: 0.5rem 0; }
+.toc-num { color: var(--accent); }
+
+.margin-note, .sidenote, .footnotes, .fig figcaption {
+  font-size: 0.8rem;
+  line-height: 1.42;
+}
+.fig-name { font-family: var(--font-display); font-variant: normal; font-weight: 600; letter-spacing: 0; }
+.progress-bar { height: 0.3rem; border: 0; border-radius: 2px; background: var(--rule); overflow: hidden; }
+.progress-bar:hover { height: 1.1rem; }
+.progress-fill { background: var(--accent); }
+
+.applet-controls { font-family: var(--font-display); }
+.applet-buttons button { font-variant: normal; letter-spacing: 0; }
+.applet-buttons button[aria-pressed="true"] { color: var(--accent); text-decoration: none; font-weight: 600; }
+.applet-slider input { accent-color: var(--accent); }
+.applet canvas { border-radius: 6px; }
+
+/* ---------------------------------------------------------------- title screen */
+.title-block h1 {
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  font-size: clamp(1.9rem, 1.4rem + 2.1vw, 3rem);
+}
+.front-note { font-family: var(--font-text); font-size: 1rem; line-height: 1.55; }
+.front-note .authors {
+  font-family: var(--font-display);
+  font-variant: normal;
+  letter-spacing: 0;
+  font-weight: 600;
+  font-size: 1.15em;
+}
+.front-note .abstract { font-style: normal; }
+.front-note .abstract em { font-style: italic; }
+.front-note .abstract-head {
+  font-family: var(--font-display);
+  font-variant: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.72em;
+  font-weight: 600;
+  color: var(--accent);
+}
+.front-note .date { font-family: var(--font-display); }
+.art-image figcaption { font-variant: normal; letter-spacing: 0; }
+.addresses .addr-name { font-family: var(--font-display); font-variant: normal; font-weight: 600; letter-spacing: 0; }

@@ -1,0 +1,196 @@
+/* Design "homebrew": after the Homebrew profile of the macOS Terminal. Bright green IBM Plex
+   Mono on black, with a faint phosphor glow and scan lines; headings as shell prompts; theorem
+   names in reverse video; a blinking cursor after the title. Dark unless the reader asks for
+   light (the switch, or a light choice remembered from before), and then it is a
+   green-bar printout. The math stays Computer Modern (KaTeX), in green, set larger to match
+   the mono font's big x-height. */
+
+@import url("homebrew-fonts.css");
+
+/* dark is the default here, whatever the system's setting (js/post.js, part 4, then marks it) */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #030703;
+  --fg: #28fe14;
+  --muted: #19a80c;
+  --rule: #135a0b;
+  --surface: #071407;
+  --ref: #b9ffa8;
+  --cite: #b9ffa8;
+  --url: #e4ff6b;
+  --target: #12400b;
+  --selection: #1d6a12;
+  --glow: 0 0 2px rgba(40, 254, 20, 0.45), 0 0 9px rgba(40, 254, 20, 0.2);
+  --scan: rgba(0, 0, 0, 0.22);
+  --band: transparent;
+
+  --font-text: "IBM Plex Mono", "Andale Mono", Monaco, Menlo, ui-monospace, monospace;
+  --font-display: var(--font-text);
+  --font-mono: var(--font-text);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #030703;
+    --fg: #28fe14;
+    --muted: #19a80c;
+    --rule: #135a0b;
+    --surface: #071407;
+    --ref: #b9ffa8;
+    --cite: #b9ffa8;
+    --url: #e4ff6b;
+    --target: #12400b;
+    --selection: #1d6a12;
+  }
+}
+/* light: green-bar line-printer paper */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6faf1;
+  --fg: #0f3d0c;
+  --muted: #4a6d43;
+  --rule: #bcd4b0;
+  --surface: #e6f1dd;
+  --ref: #1a6b10;
+  --cite: #1a6b10;
+  --url: #6b5a00;
+  --target: #fff3a8;
+  --selection: #cfe6c2;
+  --glow: none;
+  --scan: transparent;
+  --band: #e4f0da;
+}
+
+/* ---------------------------------------------------------------- the screen */
+body {
+  font-size: 0.8rem;
+  line-height: 1.6;
+  text-shadow: 0 0 1px rgba(40, 254, 20, 0.35);
+  background-image: repeating-linear-gradient(var(--band) 0 3.84rem, transparent 3.84rem 7.68rem);
+}
+:root[data-theme="light"] body { text-shadow: none; }
+/* scan lines over everything (not clickable) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  background: repeating-linear-gradient(transparent 0 2px, var(--scan) 2px 3px);
+}
+::selection { background: var(--selection); color: var(--fg); }
+.katex { font-size: 1.14em; }
+
+/* links: lighter green, dotted underline */
+.paper p a, .paper li a, ol.bib a {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+.paper .toc a, .paper .sec h2 a, .paper sup.fnref a { text-decoration: none; }
+
+.paper p { text-align: left; }
+.paper p + p, .thm + p, .proof + p, .fig + p,
+.thm > p + p, .proof > p + p { text-indent: 0; margin-top: 0.9em; }
+
+/* ---------------------------------------------------------------- headings as prompts */
+.sec { margin-top: 3rem; }
+.sec h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant: normal;
+  letter-spacing: 0;
+  text-align: left;
+  text-shadow: var(--glow);
+  margin-bottom: 1rem;
+}
+.sec h2::before { content: "$ "; color: var(--muted); }
+.secnum { color: var(--muted); }
+.sec h3 { font-size: 0.9rem; font-weight: 700; }
+.sec h3::before { content: "> "; color: var(--muted); }
+
+/* ---------------------------------------------------------------- theorems */
+.thm {
+  margin: 1.3em 0;
+  padding-left: 1em;
+  border-left: 1px dashed var(--muted);
+}
+.thm-plain p, .thm-plain li { font-style: normal; }
+.thm-plain em { font-style: italic; }
+.thm-name {
+  font-weight: 700;
+  background: var(--fg);
+  color: var(--bg);
+  text-shadow: none;
+  padding: 0.05em 0.4em;
+  margin-left: -0.4em;
+}
+.thm-remark .thm-name { font-style: normal; background: none; color: var(--fg); padding: 0; margin: 0; }
+.thm-remark .thm-name::before { content: "# "; color: var(--muted); }
+.thm:target { box-shadow: none; background: var(--target); }
+.proof-head { font-style: normal; font-weight: 700; color: var(--muted); }
+
+/* ---------------------------------------------------------------- contents and margin */
+@media (min-width: 1380px) { .toc { margin-top: 3rem; } }
+.toc { font-size: 0.78rem; line-height: 1.45; }
+.toc a:hover { color: var(--ref); text-shadow: var(--glow); }
+.toc-num { color: var(--muted); }
+
+.margin-note, .sidenote, .footnotes, .fig figcaption {
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.fig-name, .addresses .addr-name { font-variant: normal; font-weight: 700; letter-spacing: 0; color: var(--fg); }
+.addresses { font-size: 0.75rem; }
+.progress-bar { border-color: var(--muted); }
+.progress-label { color: var(--fg); mix-blend-mode: normal; text-shadow: none; }
+
+.applet-buttons button { font-variant: normal; letter-spacing: 0; }
+.applet-buttons button[aria-pressed="true"]::before { content: "["; }
+.applet-buttons button[aria-pressed="true"]::after { content: "]"; }
+.applet-buttons button[aria-pressed="true"] { text-decoration: none; }
+.applet-slider input { accent-color: var(--fg); }
+.applet canvas { border-color: var(--rule); }
+
+/* ---------------------------------------------------------------- title screen */
+.title-block h1 {
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.3;
+  font-size: clamp(1.35rem, 1.1rem + 1.4vw, 2.1rem);
+  text-shadow: var(--glow);
+}
+.title-block h1::after {
+  content: "\2588";
+  margin-left: 0.15em;
+  font-weight: 400;
+  animation: cursor 1.05s steps(1) infinite;
+}
+@keyframes cursor { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .title-block h1::after { animation: none; } }
+.front-note { font-size: 0.85rem; line-height: 1.6; }
+.front-note .authors { font-variant: normal; letter-spacing: 0; font-weight: 700; font-size: 1.05em; text-shadow: var(--glow); }
+.front-note .authors::before { content: "by "; font-weight: 400; color: var(--muted); }
+.front-note .abstract { font-style: normal; }
+.front-note .abstract em { font-style: italic; }
+.front-note .abstract-head { font-variant: normal; letter-spacing: 0.1em; text-transform: uppercase; }
+.art-image figcaption { font-variant: normal; letter-spacing: 0; }
+
+/* the pictures on the title screen in phosphor green (in light: dark green ink) */
+.art-image img,
+:root[data-theme="dark"] .art-image img {
+  filter: grayscale(1) invert(1) sepia(1) hue-rotate(65deg) saturate(5) brightness(0.75);
+  background: #000;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+:root[data-theme="light"] .art-image img { filter: grayscale(1) sepia(1) hue-rotate(60deg) saturate(1.6); background: #fff; }
+:root[data-theme="dark"] .fig-images img,
+.fig-images img { filter: grayscale(1) invert(1) sepia(1) hue-rotate(65deg) saturate(4) brightness(0.8); }
+:root[data-theme="light"] .fig-images img { filter: none; }
+
+@media print {
+  body::after { display: none; }
+  body { text-shadow: none; background-image: none; }
+}

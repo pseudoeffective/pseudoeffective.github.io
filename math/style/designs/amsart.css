@@ -1,0 +1,12 @@
+/* Design "amsart": the default, and the one the css/ files describe on their own (after
+   https://bourgain-talagrand.munozlahoz.xyz). So this file is empty.
+
+   How a design works. A page links css/01-…09-…, then one file from this folder (tex2post.py
+   --design NAME; amsart if not given). That file is applied last and changes what it wants:
+   usually the tokens of css/01-tokens.css (colours, widths, the three font stacks), for the
+   light and the dark theme, and then a few rules. It can @import a font file of its own,
+   built by tools/subset_fonts.py. To try a design on any page, add ?design=NAME to its
+   address; a menu then switches between the designs listed in js/post.js (part 5).
+
+   To make a new design, copy one of the others (tufte.css is the shortest) and change it;
+   add its name to the list in js/post.js to have it in the menu. */
