@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Computing specialized Schubert polynomials</title>
+<meta name="author" content="David Anderson">
+<meta name="description" content="Schubert polynomials, bumpless pipe dreams, and the computation of S_w(1): a scrolling page with interactive figures, based on a talk given by DA describing work with G. Panova and L. Petrov.">
+<!-- Hand-written page in the "frames" design (style/frames/). A sketch of the whole talk; the text is to be revised.
+
+     HOW TO EDIT. Each <section class="frame"> is one screen. Inside its .backdrop:
+       .frame-head   the frame's number and title
+       .col .beats   the text, one <div class="beat" data-beat="k"> per scroll step k
+       .stage        the pictures and formulas; data-b="k" makes an element appear at step k
+                     and stay (data-b="k-m": only for steps k to m)
+       .backart      optional faint decoration
+     A frame with class "text-frame" has no stage: its beats run in a centred column (the
+     story after the title). Leave out .stage and .frame-head there.
+     Beat mode: data-beats="stack" on <main> keeps earlier beats on screen (dimmed);
+     data-beats="replace" on a single frame (as on the title) shows one beat at a time.
+     The .track at the end of the frame must hold one <i class="tick"></i> per step: add or
+     remove ticks when you add or remove beats. Math is TeX: \( … \) inline, \[ … \] displayed;
+     the macros are in window.POST_MACROS below. -->
+<link rel="stylesheet" href="../style/fonts.css">
+<link rel="stylesheet" href="../style/designs/homebrew-fonts.css">
+<link rel="stylesheet" href="../style/katex/katex.min.css">
+<link rel="stylesheet" href="../style/frames/frames.css">
+<link rel="stylesheet" href="computing-schubert.css">
+<script>
+document.documentElement.classList.add('js');
+/* dark (the slides' slate) unless the reader chose light on an earlier visit */
+try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+document.addEventListener('DOMContentLoaded', function () {
+  setTimeout(function () { document.documentElement.classList.add('math-title', 'math-ready'); }, 4000);
+});
+window.POST_MACROS = {
+  "\\S": "\\mathfrak{S}", "\\G": "\\mathfrak{G}", "\\Fl": "\\mathrm{Fl}", "\\CC": "\\mathbb{C}", "\\ZZ": "\\mathbb{Z}",
+  "\\BPD": "\\mathrm{BPD}", "\\RBPD": "\\mathrm{RBPD}", "\\wt": "\\mathrm{wt}", "\\Red": "\\mathrm{Red}"
+};
+</script>
+<script src="../style/katex/katex.min.js" defer></script>
+<script src="../style/js/post.js" defer></script>
+<script src="../style/frames/frames.js" defer></script>
+<script src="bpd-core.js" defer></script>
+<script src="schubert.js" defer></script>
+<script src="title-bpd.js" defer></script>
+<script src="applets.js" defer></script>
+<script src="figures.js" defer></script>
+</head>
+<body>
+
+<button class="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">
+  <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+  <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+</button>
+
+<main data-beats="stack">  <!-- beat mode for the whole page: "stack" (earlier beats stay, dimmed) or "replace"; a frame can override it with its own data-beats -->
+
+<!-- ================================================================== 0. title -->
+<section class="frame title-frame title-block" id="top" data-beats="stack" data-title="Computing specialized Schubert polynomials">
+  <div class="backdrop">
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <h1>Computing specialized Schubert polynomials</h1>
+          <p class="who">David Anderson</p>
+          <!--<p class="when">from a talk, 25 September 2026</p>-->
+          <p class="who">based on work w/ <a href="https://sites.google.com/usc.edu/gpanova/home">Greta Panova</a> &amp; <a href="https://lpetrov.cc">Leonid Petrov</a></p>
+          <p class="note"><i><a href="https://www.pnas.org/doi/10.1073/pnas.2615757123">Computation and sampling for Schubert specializations</a></i>, PNAS 2026.</p>
+          <p class="cue">scroll &darr;</p>
+        </div>
+        <div class="beat" data-beat="2">
+        </div>
+      </div>
+    </div>
+    <div class="stage">
+      <figure class="title-art">
+        <canvas id="title-canvas" width="900" height="900" role="img" aria-label="A random reduced bumpless pipe dream of size 48, pipes coloured by the column they enter."></canvas>
+        <figcaption>a random reduced bumpless pipe dream, \(n=48\)</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== intro (text only) -->
+<!-- class "text-frame": no pictures, the beats scroll through in a centred column -->
+<section class="frame text-frame" id="intro" data-title="Introduction">
+  <div class="backdrop">
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p class="abstract">
+            In 2023-2024, I was on sabbatical visiting <a href="https://lacim.uqam.ca/">LACIM</a> in Montreal.  In my first week there, <a href="https://sites.google.com/view/ahmorales/">Alejandro Morales</a> 
+            told me about the following problem:</p>
+          <p><i><b>for which permutation \(w\in S_n\) does the evaluated Schubert polynomial \(\S_w(1)\) achieve its maximum?</b></i></p>
+          <!-- <p class="abstract">Each screen stays put while you scroll, and the text and pictures on it build up. The screens marked <span class="note mono">try it</span> hold small programs. Keys <kbd>j</kbd> and <kbd>k</kbd> step forward and back.</p> -->
+        </div>
+        <div class="beat" data-beat="2">
+          <p class="abstract">
+            To be perfectly honest, initially I found this to be kind of a strange question.  But at the time, I happened to be building a <a href="https://github.com/pseudoeffective/SchubertPolynomials.jl">Julia package</a> for 
+            computing Schubert polynomials quickly, and I figured I'd see how well it performed on these specializations.  Maybe by exhaustively searching through all of \(S_n\) for some \(n\) past what had been done before, I'd find
+            a counterexample to the conjectured answer!
+          </p>
+          <!-- <p class="abstract">Each screen stays put while you scroll, and the text and pictures on it build up. The screens marked <span class="note mono">try it</span> hold small programs. Keys <kbd>j</kbd> and <kbd>k</kbd> step forward and back.</p> -->
+        </div>
+        <div class="beat" data-beat="3">
+          <p class="abstract">
+            Well, I didn't find a counterexample that way.  But in the process of trying, something about this problem took hold of me, the way these things will. 
+            Over the next few years, I kept returning to this question, thinking about it along with a few friends and collaborators.
+          </p>
+          <!-- <p class="abstract">Each screen stays put while you scroll, and the text and pictures on it build up. The screens marked <span class="note mono">try it</span> hold small programs. Keys <kbd>j</kbd> and <kbd>k</kbd> step forward and back.</p> -->
+        </div>
+        <div class="beat" data-beat="4">
+          <p class="abstract">
+            As of October 2026, we still don't know the answer --- but we know a bit more than we did in 2023.  This page is 
+            about how a simple question about Schubert polynomials led outside the realm of algebraic combinatorics...
+          </p>
+          <!-- <p class="abstract">Each screen stays put while you scroll, and the text and pictures on it build up. The screens marked <span class="note mono">try it</span> hold small programs. Keys <kbd>j</kbd> and <kbd>k</kbd> step forward and back.</p> -->
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 1. Schubert polynomials -->
+<section class="frame" id="f1" data-title="1 · Schubert polynomials">
+  <div class="backdrop">
+    <!-- <div class="backart" aria-hidden="true"><span class="glyph">\(\S\)</span></div> -->
+    <h2 class="frame-head"><span class="n">1</span>Schubert polynomials</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>Let's start with the basic objects. <span class="term">Schubert polynomials</span> were introduced by Lascoux and Schützenberger [<a class="ref" href="#r-LS82">LS82</a>] as representatives of Schubert classes 
+            in the cohomology ring of the complete flag manifold \(\Fl(\CC^n)\).</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>Borel's theorem presents this ring as a quotient of a polynomial ring, with relations generated by the elementary 
+            symmetric polynomials in \(x_1,\dots,x_n\).</p>
+          <!--<p>The closures of Schubert cells give a basis of <span class="term">Schubert classes</span> \(\sigma_w\), one for each permutation \(w\in S_n\).</p>-->
+        </div>
+        <div class="beat" data-beat="3">
+          <p>The <span class="term">Schubert classes</span> \(\sigma_w\) form a basis for this ring.</p>
+          <p>Of course, many polynomials represent \(\sigma_w\) modulo the ideal &mdash; but \(\S_w(x)\) are universally agreed upon as the "right" ones, because of their remarkable properties.</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>The choice is <i>stable</i>: \(\S_w\) does not change if \(w\) is regarded in \(S_n\) or in \(S_{n+1}\), via the standard embedding.</p>
+        </div>
+        <div class="beat" data-beat="5">
+          <p>Every coefficient of \(\S_w\) is a <i>nonnegative</i> integer.</p>
+          <!--<p>Nothing in the original definition (coming soon) suggests this. The first proofs were combinatorial [<a class="ref" href="#r-BJS93">BJS93</a>, 
+            <a class="ref" href="#r-FS94">FS94</a>]. Knutson and Miller [<a class="ref" href="#r-KM05">KM05</a>] later explained it geometrically, by 
+            degenerating matrix Schubert varieties to unions of coordinate subspaces.</p>-->
+        </div>
+        <div class="beat" data-beat="6">
+          <p>As \(w\) ranges over \(S_\infty=\bigcup_n S_n\), the \(\S_w\) form a \(\ZZ\)-<i>basis</i> of \(\ZZ[x_1,x_2,\dots]\).</p>
+        </div>
+        <div class="beat" data-beat="7">
+          <p>Expanding a product in the basis, the coefficients \(c_{uv}^w\) are <i>structure constants</i> of \(H^*\Fl(\CC^N)\) for any large \(N\). They are nonnegative for geometric reasons &mdash; they 
+            count points in a generic intersection of three Schubert varieties.</p>
+          <p class="note">(One of the central open problems of Schubert calculus is to find a positive combinatorial rule for \(c_{uv}^w\).)</p>
+        </div>
+        <div class="beat" data-beat="8">
+          <p>By now there are many formulas for \(\S_w\): both geometric and combinatorial.
+            <!-- (via Chern classes and degeneracy loci [<a class="ref" href="#r-Ful92">Ful92</a>], 
+            or via Gröbner degenerations [<a class="ref" href="#r-KM05">KM05</a>]), 
+            and combinatorial (rc-graphs/pipe dreams [<a class="ref" href="#r-BB93">BB93</a>, <a class="ref" href="#r-FK96">FK96</a>], 
+            reduced words [<a class="ref" href="#r-BJS93">BJS93</a>], bumpless pipe dreams [<a class="ref" href="#r-LLS21">LLS21</a>], and more).-->
+          </p>
+          <p class="note">Geometry: Chern classes &amp; degeneracy loci <a class="ref" href="#r-Ful92">Ful92</a>, Gröbner degenerations  <a class="ref" href="#r-KM05">KM05</a>.</p>
+          <p class="note">Combinatorics: rc-graphs/pipe dreams <a class="ref" href="#r-BB93">BB93</a>, <a class="ref" href="#r-FK96">FK96</a>, reduced words <a class="ref" href="#r-BJS93">BJS93</a>, bumpless pipe dreams <a class="ref" href="#r-LLS21">LLS21</a>, and more.</p>
+          <p>We'll focus on the combinatorics here.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s1">
+      <div class="s1-top">
+        <p class="s1-big" data-b="2">\(H^*\Fl(\CC^n)\;\cong\;\ZZ[x_1,\dots,x_n]/I_n\)</p>
+        <p class="s1-rep" data-b="3">\(\sigma_w\;\longleftrightarrow\;\S_w(x)\in\ZZ[x_1,x_2,\dots]\)</p>
+        <p class="ann s1-who" data-b="3">Lascoux–Schützenberger, 1982</p>
+      </div>
+      <ul class="props">
+        <li data-b="4"><span class="k">stable</span><span>\(\S_{2 3 1} = \S_{2 3 1 4} = \S_{2 3 1 4 5} = \cdots \)</span></li>
+        <li data-b="5"><span class="k">positive</span><span>\(\S_w\in\ZZ_{\geq0}[x_1,x_2,\dots]\)</span></li>
+        <li data-b="6"><span class="k">basis</span><span>\(\{\S_w\}_{w\in S_\infty}\) of \(\ZZ[x_1,x_2,\dots]\)</span></li>
+        <li data-b="7"><span class="k">structure constants</span><span>\(\S_u\cdot\S_v=\sum_w c_{uv}^w\,\S_w\),&ensp; \(c_{uv}^w\geq0\)</span></li>
+        <li data-b="8"><span class="k">formulas</span><span>geometric + <u>combinatorial</u></span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 2. divided differences -->
+<section class="frame" id="f2" data-title="2 · Divided differences">
+  <div class="backdrop">
+    <!--<div class="backart" aria-hidden="true"><span class="glyph">\(\partial\)</span></div>-->
+    <h2 class="frame-head"><span class="n">2</span>Divided differences</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>The original definition is recursive, descending from the longest permutation \(w_0=[n,\dots,2,1]\).  
+            <!--For this \(w_0\), the Schubert polynomial is the staircase monomial, of degree \(\binom n2=\ell(w_0)\).-->
+          </p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>Any other \(w\in S_n\) has an ascent: some \(k\) with \(w(k)&lt;w(k+1)\). Swap entries in positions \(k\) and \(k+1\): the result, \(ws_k\), has one more inversion. \(\S_w\) comes from \(\S_{ws_k}\) by an operator that lowers the degree by one.</p>
+          <p>Walking down from \(w_0\), one ascent at a time, one reaches every permutation.</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>That operator is the <span class="term">divided difference</span> \(\partial_k\). Its numerator is antisymmetric in \(x_k\) and \(x_{k+1}\), so it is divisible by \(x_k-x_{k+1}\), and \(\partial_k\) maps polynomials to polynomials.</p>
+          <!--<p>The \(\partial_k\) satisfy the braid relations and \(\partial_k^2=0\). That is exactly what makes the definition independent of the path from \(w_0\) down to \(w\).</p>-->
+        </div>
+        <div class="beat" data-beat="4">
+          <p>For \(n=3\), start from \(\S_{321}=x_1^2x_2\).</p>
+        </div>
+        <div class="beat" data-beat="5">
+          <p>Since \(231\cdot s_1=321\),</p>
+          <p class="eq">\[\S_{231}=\partial_1(x_1^2x_2)=\frac{x_1^2x_2-x_1x_2^2}{x_1-x_2}=x_1x_2.\]</p>
+        </div>
+        <div class="beat" data-beat="6">
+          <p>Next,</p>
+          <p class="eq">\[\S_{213}=\partial_2(x_1x_2)=x_1\cdot\frac{x_2-x_3}{x_2-x_3}=x_1.\]</p>
+        </div>
+        <div class="beat" data-beat="7">
+          <p>And \(\S_{123}=\partial_1(x_1)=1\).</p>
+        </div>
+        <div class="beat" data-beat="8"> 
+          <p>The other path is similar &mdash; we see \(\partial_1\partial_2\partial_1 = \partial_2\partial_1\partial_2\), an instance of the 
+            general fact that the operators \(\partial_k\) satisfy the braid relations. </p>
+          <p>This makes \(\S_w\) independent of the choice of path from \(w_0\) to \(w\) used in the definition.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s2">
+      <div class="defn">
+        <p data-b="1"><span class="k">Definition.</span>&ensp;For \(w\in S_n\),</p>
+        <p data-b="1" class="indent">\(\S_{w_0}=x_1^{n-1}x_2^{n-2}\cdots x_{n-1}\)&ensp; for \(w_0=[n,\dots,2,1]\);</p>
+        <p data-b="2" class="indent">\(\S_w=\partial_k\,\S_{ws_k}\)&ensp; if \(w(k)&lt;w(k+1)\),</p>
+        <p data-b="3" class="indent">where &ensp;\(\displaystyle\partial_k f=\frac{f(\dots,x_k,x_{k+1},\dots)-f(\dots,x_{k+1},x_k,\dots)}{x_k-x_{k+1}}\).</p>
+      </div>
+      <div class="ddfig" aria-label="The divided differences for n = 3, from x1^2 x2 down to 1 along two paths">
+        <svg class="dd-arrows" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path data-b="5" d="M13 37 Q15 16 25 14"/><path data-b="6" d="M39 14 L52 14"/><path data-b="7" d="M64 22 Q78 24 80 40"/>
+          <path data-b="8" d="M13 63 Q15 84 25 86"/><path data-b="8" d="M39 86 L47 86"/><path data-b="8" d="M67 78 Q78 76 80 60"/>
+        </svg>
+        <span class="dd-node" style="--x:7%;--y:50%" data-b="4">\(x_1^2x_2\)</span><span class="dd-perm" style="--x:7%;--y:74%" data-b="4">\(w_0=321\)</span>
+        <span class="dd-op" style="--x:15%;--y:14%" data-b="5">\(\partial_1\)</span>
+        <span class="dd-node" style="--x:32%;--y:14%" data-b="5">\(x_1x_2\)</span><span class="dd-perm" style="--x:32%;--y:-10%" data-b="5">231</span>
+        <span class="dd-op" style="--x:45.5%;--y:0%" data-b="6">\(\partial_2\)</span>
+        <span class="dd-node" style="--x:58%;--y:14%" data-b="6">\(x_1\)</span><span class="dd-perm" style="--x:58%;--y:-10%" data-b="6">213</span>
+        <span class="dd-op" style="--x:78%;--y:20%" data-b="7">\(\partial_1\)</span>
+        <span class="dd-node" style="--x:84%;--y:50%" data-b="7">\(1\)</span><span class="dd-perm" style="--x:91%;--y:50%" data-b="7">123</span>
+        <span class="dd-op" style="--x:15%;--y:86%" data-b="8">\(\partial_2\)</span>
+        <span class="dd-node" style="--x:32%;--y:86%" data-b="8">\(x_1^2\)</span><span class="dd-perm" style="--x:32%;--y:110%" data-b="8">312</span>
+        <span class="dd-op" style="--x:43%;--y:100%" data-b="8">\(\partial_1\)</span>
+        <span class="dd-node" style="--x:58%;--y:86%" data-b="8">\(x_1+x_2\)</span><span class="dd-perm" style="--x:58%;--y:110%" data-b="8">132</span>
+        <span class="dd-op" style="--x:78%;--y:80%" data-b="8">\(\partial_2\)</span>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 3. Better formulas? -->
+<section class="frame" id="f3" data-title="3 · Better formulas?">
+  <div class="backdrop">
+   <!-- <div class="backart" aria-hidden="true"><span class="glyph">?</span></div>-->
+    <h2 class="frame-head"><span class="n">3</span>Better formulas?</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>There are at least two problems with this definition. First, it's not combinatorial: it hides the fact that \(\S_w\) has nonnegative coefficients.</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>The second is computational. To reach \(\S_w\) we apply \(\binom n2-\ell(w)\) divided differences, starting from a monomial of degree \(\binom n2\). Each intermediate polynomial is some other Schubert polynomial, and can be far larger than the final answer.</p>
+          <p>For example, \(w=123456798=s_8\in S_9\) has \(\S_{s_8}=x_1+\cdots+x_8\), only eight terms. The recursion starts from \(x_1^8x_2^7\cdots x_8\) and has to take 35 steps down.</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>The efficiency of this computation depends on choices. As an illustration, run the recursion with the controls on the right. Along a random path the polynomials swell to a few thousand terms before they shrink back to eight; the leftmost-ascent path happens to stay small.</p>
+          <p class="note">You can also choose \(n\) and run \(s_{n-1}\in S_n\) for \(n\) up to 11.</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>But there are better formulas, which also compute examples like this one much more efficiently...</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s3">
+      <p class="s3-op" data-b="1">\(\displaystyle\partial_k f=\frac{f\;{\color{#f3a33d}-}\;s_kf}{{\color{#f3a33d}x_k-x_{k+1}}}\)</p>
+      <p class="ann s3-opnote" data-b="1">subtraction and division: positive??</p>
+      <div class="s3-chain" data-b="2">
+        <span>\(x_1^8x_2^7\cdots x_8\)</span>
+        <span class="s3-arrow">\(\xrightarrow{\;35\text{ divided differences}\;}\)</span>
+        <span>\(x_1+\cdots+x_8\)</span>
+      </div>
+      <div class="s3-demo paper-dark" data-b="3">
+        <div class="mini-applet" id="dd-demo">
+          <div class="controls">
+            <span class="try">try it</span>
+            <label>\(n\) <select data-n><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option></select></label>
+            <label>path <select data-path><option value="random" selected>random</option><option value="left">leftmost ascent</option><option value="right">rightmost ascent</option></select></label>
+            <button class="btn" type="button" data-run>run</button>
+          </div>
+          <svg class="spark" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="readout" aria-live="polite">target \(s_{n-1}\in S_n\); the plot shows the number of terms after each step.</div>
+        </div>
+      </div>
+      <p class="s3-next" data-b="4"><span class="k">positive</span>: &ensp;bumpless pipe dreams</p>
+      <p class="s3-next" data-b="4"><span class="k">positive</span> and <span class="k">fast</span>: &ensp;transition</p>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 4. bumpless pipe dreams -->
+<section class="frame" id="f4" data-title="4 · Bumpless pipe dreams">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">4</span>Bumpless pipe dreams</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>A <span class="term">bumpless pipe dream</span> (BPD) of size \(n\) tiles the \(n\times n\) grid with six tiles: a blank (orange), a cross, a horizontal and a vertical segment, and two elbows. The elbow <span class="tic" data-tile="2" aria-label="r-elbow"></span> joins the bottom edge of its square to the right edge; the elbow <span class="tic" data-tile="3" aria-label="j-elbow"></span> joins the left edge to the top.</p>
+          <p>The tiles have to fit so that the segments join into \(n\) pipes. Each pipe enters through the bottom edge of the grid, one in each column, and leaves through the right edge, one in each row.</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>The one tile not allowed is the "bump", where two elbows share a square and the pipes touch without crossing.</p>
+          <p class="note">Ordinary pipe dreams &mdash; the reason for the name, but not needed for this discussion &mdash; are made of crosses and bumps.</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>Here is a BPD of size 7. It is <span class="term">reduced</span>: no two pipes cross more than once.</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>Following the pipes defines a permutation: if the pipe leaving row \(i\) entered column \(j\), then \(w(i)=j\). Read down the right edge, this one gives \(w=1326754\).</p>
+          <p>\(\BPD(w)\) is the set of all BPDs of \(w\), and \(\RBPD(w)\) the set of reduced ones.</p>
+          <p class="note">For a BPD that is not reduced, one reads the crossings as a word in the simple transpositions and takes its Demazure product [<a class="ref" href="#r-Wei21">Wei21</a>].</p>
+        </div>
+        <div class="beat" data-beat="5">
+          <p>BPDs are familiar objects in disguise: the clue is the <i>six</i> types of allowed tiles. Write \(+1\) for each <span class="tic" data-tile="2" aria-label="r-elbow"></span>, \(-1\) for each <span class="tic" data-tile="3" aria-label="j-elbow"></span> and \(0\) everywhere else: the result is an alternating sign matrix. Every \(n\times n\) ASM comes from exactly one BPD of size \(n\) [<a class="ref" href="#r-Wei21">Wei21</a>].</p>
+          <p>Equivalently, BPDs are configurations of the six-vertex model ("square ice") with domain-wall boundary conditions. So there are \(1, 2, 7, 42, 429,\dots\) BPDs of size \(n=1,2,3,4,5,\dots\). The reduced ones are fewer, and no simple formula is known for their enumeration!</p>
+        </div>
+        <div class="beat" data-beat="6">
+          <p>BPDs were introduced by Lam, Lee and Shimozono [<a class="ref" href="#r-LLS21">LLS21</a>], in their work on back-stable Schubert calculus.</p>
+          <p>Weigandt gave simpler proofs, made the connection to ASMs precise, and found an extension to Grothendieck polynomials [<a class="ref" href="#r-Wei21">Wei21</a>].</p>
+          <p>Since then: Huang's bijective Monk rule [<a class="ref" href="#r-Hua23">Hua23</a>], the Gao–Huang bijection with ordinary pipe dreams [<a class="ref" href="#r-GH23">GH23</a>], Klein and Weigandt's Gröbner geometry [<a class="ref" href="#r-KW">KW</a>], and much more.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s4">
+      <div class="tiles-row">
+        <span class="tile" data-b="1" data-tile="0"></span><span class="tile" data-b="1" data-tile="1"></span><span class="tile" data-b="1" data-tile="5"></span><span class="tile" data-b="1" data-tile="4"></span><span class="tile" data-b="1" data-tile="2"></span><span class="tile" data-b="1" data-tile="3"></span>
+        <span class="tile bump" data-b="2" data-tile="bump"></span>
+      </div>
+      <div class="s4-figs">
+        <figure class="s4-bpd" data-b="3">
+          <div class="stack">
+            <div class="fig-bpd" data-b="3-3" data-bpd="[[0,2,5,5,5,5,5],[0,4,2,5,5,5,5],[2,3,4,0,2,5,5],[4,0,4,0,4,2,5],[4,2,1,5,3,4,2],[4,4,4,0,2,1,1],[4,4,4,2,1,1,1]]" data-labels="0"></div>
+            <div class="fig-bpd" data-b="4" data-bpd="[[0,2,5,5,5,5,5],[0,4,2,5,5,5,5],[2,3,4,0,2,5,5],[4,0,4,0,4,2,5],[4,2,1,5,3,4,2],[4,4,4,0,2,1,1],[4,4,4,2,1,1,1]]" data-labels="1"></div>
+          </div>
+          <figcaption data-b="4">\(P\in\RBPD(1326754)\)</figcaption>
+        </figure>
+        <span class="s4-arrow" data-b="5">\(\longleftrightarrow\)</span>
+        <figure class="s4-asm" data-b="5">
+          <div class="fig-asm" data-bpd="[[0,2,5,5,5,5,5],[0,4,2,5,5,5,5],[2,3,4,0,2,5,5],[4,0,4,0,4,2,5],[4,2,1,5,3,4,2],[4,4,4,0,2,1,1],[4,4,4,2,1,1,1]]"></div>
+          <figcaption>its alternating sign matrix</figcaption>
+        </figure>
+      </div>
+      <p class="ann s4-names" data-b="6">Lam–Lee–Shimozono (2018) · Weigandt (2021) · Huang · Gao · Klein · …</p>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 5. the BPD formula -->
+<section class="frame" id="f5" data-title="5 · The BPD formula">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">5</span>The BPD formula</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>Weight a BPD by its blanks: each blank in row \(i\) contributes a factor \(x_i\). Then the Schubert polynomial is the generating function of reduced BPDs [<a class="ref" href="#r-LLS21">LLS21</a>, <a class="ref" href="#r-Wei21">Wei21</a>].</p>
+          <p>Positivity is now evident. A reduced BPD of \(w\) always has exactly \(\ell(w)\) blanks, so the formula is homogeneous of the right degree.</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>For \(w=2143\) there are three reduced BPDs.</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>Reading their blanks row by row gives \(x_1x_3+x_1^2+x_1x_2\). This agrees with the definition: \(2143=s_1s_3\), and \(\S_{2143}=x_1(x_1+x_2+x_3)\).</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>Setting every \(x_i=1\) counts the BPDs: \(\S_w(1)=\#\RBPD(w)\). That number is the subject of the second half of the talk.</p>
+          <p>How do we find all the reduced BPDs of \(w\)? Lam, Lee and Shimozono show that they are all connected to one of them, the Rothe BPD, by local moves called droops. Try it on the next screen.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s5">
+      <div class="box s5-thm" data-b="1">
+        <p><span class="k">Theorem</span> <span class="ann">(Lam–Lee–Shimozono, Weigandt)</span></p>
+        <p>With \(\displaystyle\wt(P)=\prod_{\text{blank in }(i,j)}x_i\),</p>
+        <p class="center">\(\displaystyle\S_w(x)=\sum_{P\in\RBPD(w)}\wt(P).\)</p>
+      </div>
+      <div class="s5-three">
+        <figure data-b="2"><div class="fig-bpd" data-bpd="[[0,2,5,5],[2,1,5,5],[4,4,0,2],[4,4,2,1]]"></div><figcaption data-b="3">\(x_1x_3\)</figcaption></figure>
+        <figure data-b="2"><div class="fig-bpd" data-bpd="[[0,0,2,5],[2,5,1,5],[4,2,3,2],[4,4,2,1]]"></div><figcaption data-b="3">\(x_1^2\)</figcaption></figure>
+        <figure data-b="2"><div class="fig-bpd" data-bpd="[[0,2,5,5],[0,4,2,5],[2,1,3,2],[4,4,2,1]]"></div><figcaption data-b="3">\(x_1x_2\)</figcaption></figure>
+      </div>
+      <p class="s5-sum" data-b="3">\(\S_{2143}=x_1x_3+x_1^2+x_1x_2\)</p>
+      <p class="s5-count" data-b="4">\(\S_w(1)=\#\RBPD(w)\)</p>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 6. droops (try it) -->
+<section class="frame" id="f6" data-title="6 · Droops">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">6</span>Droops <span class="try">try it</span></h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>How do we find all the reduced BPDs of \(w\)? Start from the <span class="term">Rothe BPD</span>. Its <span class="tic" data-tile="2" aria-label="r-elbow"></span> elbows sit at the positions \((i,w(i))\) of the permutation matrix, with the pipes running straight up and straight right from there. Its blanks form the Rothe diagram of \(w\).</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>A <span class="term">droop</span> takes a <span class="tic" data-tile="2" aria-label="r-elbow"></span> elbow at the northwest corner of a rectangle whose southeast corner is blank, with no other elbows in the rectangle, and pulls that corner of the pipe down to the blank. It moves one blank, and preserves both the permutation and reducedness. Every reduced BPD of \(w\) is reached from the Rothe BPD by droops [<a class="ref" href="#r-LLS21">LLS21</a>].</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>To droop, click a <span class="tic" data-tile="2" aria-label="r-elbow"></span> elbow, then a blank below and to the right of it. To undroop, click a <span class="tic" data-tile="3" aria-label="j-elbow"></span> elbow, then a blank above and to the left. "List all" collects every reduced BPD of \(w\) by droops and adds up their weights, which gives \(\S_w\).</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>With K-droops switched on you also reach the BPDs of \(w\) that are not reduced. (These generate <span class="term">Grothendieck polynomials</span> [<a class="ref" href="#r-Wei21">Wei21</a>].)</p>
+          <p class="note">Adapted from my <a href="https://people.math.osu.edu/anderson.2804/bpd-viz/bpd-viz.html">BPD drooper</a>.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s-applet">
+      <div data-b="1">
+        <div class="applet" id="drooper">
+          <div class="controls">
+            <label>\(w\) <input type="text" data-w value="1,3,2,6,7,5,4" spellcheck="false" aria-label="permutation"></label>
+            <button class="btn" type="button" data-rothe>Rothe BPD</button>
+            <button class="btn quiet" type="button" data-random>random droop</button>
+            <button class="btn quiet" type="button" data-undo>undo</button>
+            <label><input type="checkbox" data-k> K-droops</label>
+          </div>
+          <div class="applet-row drooper-row">
+            <div><div class="panel" data-board></div></div>
+            <div>
+              <div class="readout" data-info aria-live="polite"></div>
+              <div class="controls"><button class="btn" type="button" data-all>list all reduced BPDs</button></div>
+              <div class="readout" data-sum aria-live="polite"></div>
+            </div>
+          </div>
+          <div class="gallery" data-gallery></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 7. Monk's formula -->
+<section class="frame" id="f7" data-title="7 · Monk's formula">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">7</span>Monk's formula</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>The BPD rule is beautiful and combinatorial, but not particularly fast.</p>
+          <p>The most efficient routes for computing \(\S_w\) go through <span class="term">Monk's formula</span>. For a simple transposition \(s_k\) (swapping \(k\) and \(k+1\)), the corresponding Schubert polynomial is linear. 
+            (You can try working it out as an easy exercise, e.g., by listing the \(k\) reduced BPDs of \(s_k\).)</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>Monk's formula [<a class="ref" href="#r-Mon59">Mon59</a>] says how to multiply by \(\S_{s_k}\). Here \(t_{ij}\) is the transposition of \(i\) and \(j\), so \(u\cdot t_{ij}\) swaps the entries of \(u\) in positions \(i&lt;j\).</p>
+          <p>The sum runs over the swaps that raise the length by exactly one. That happens when \(u(i)&lt;u(j)\) and no position between \(i\) and \(j\) holds a value between \(u(i)\) and \(u(j)\).</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>Since \(x_k=\S_{s_k}-\S_{s_{k-1}}\), subtract two instances of Monk's formula. The terms with \(i&lt;k&lt;j\) cancel. What remains is the swaps that move position \(k\): rightward ones with a plus sign, leftward ones with a minus sign.</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>Call the positive part (A) and the negative part (B).</p>
+        </div>
+        <div class="beat" data-beat="5">
+          <p>This one identity, read in two different ways, gives two positive recursions.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s7">
+      <p data-b="1">\(\S_{s_k}=x_1+\cdots+x_k\) &ensp;<span class="ann">(exercise!)</span></p>
+      <div class="box" data-b="2">
+        <p><span class="k">Monk's formula</span></p>
+        <p class="center">\(\displaystyle\S_{s_k}\cdot\S_u=\sum_{i\leq k&lt;j}\S_{u\cdot t_{ij}}\)</p>
+        <p class="small-note">over the transpositions with \(\ell(u\cdot t_{ij})=\ell(u)+1\)</p>
+      </div>
+      <div class="swapbox">
+        <p data-b="3-3">\(\displaystyle x_k\cdot\S_u=(\S_{s_k}-\S_{s_{k-1}})\cdot\S_u=\sum_{k&lt;j}\S_{u\cdot t_{kj}}-\sum_{i&lt;k}\S_{u\cdot t_{ik}}\)</p>
+        <p data-b="4">\(\displaystyle x_k\cdot\S_u=(\S_{s_k}-\S_{s_{k-1}})\cdot\S_u=\underbrace{\sum_{k&lt;j}\S_{u\cdot t_{kj}}}_{\color{#f3a33d}\text{(A)}}-\underbrace{\sum_{i&lt;k}\S_{u\cdot t_{ik}}}_{\color{#f3a33d}\text{(B)}}\)</p>
+      </div>
+      <p class="s7-last" data-b="5">\(\rightsquigarrow\) positive formulas for \(\S_w\)</p>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 8. transition and co-transition -->
+<section class="frame" id="f8" data-title="8 · Transition and co-transition">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">8</span>Transition and co-transition</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>Here is the identity again, with the length condition written out.</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p><span class="term">Transition</span> [<a class="ref" href="#r-LS85">LS85</a>]. Suppose (A) is a single term \(\S_w\).</p>
+          <p class="note">For instance, this happens when \(k\) is the last descent of \(w\) (the largest \(k\) with \(w(k)&gt;w(k+1)\)) and \(j&gt;k\) is the largest index with \(w(j)&lt;w(k)\).</p>
+          <p>Taking \(u=wt_{kj}\), the only length-raising swap of \(u\) to the right of position \(k\) gives back \(w\). Solve for \(\S_w\).</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>Every permutation on the right-hand side is smaller than \(w\) in a suitable order, and every coefficient is \(+1\). The recursion can stop at the <span class="term">dominant</span> permutations, the ones avoiding the pattern 132. For those, \(\S_w=x^{c(w)}\) is a single monomial.</p>
+         
+        </div>
+        <div class="beat" data-beat="4">
+          <p><span class="term">Co-transition</span>. If instead (B) is empty, divide by \(x_k\). 
+            Now \(\S_u\) is expressed through permutations above \(u\), and the recursion climbs to \(w_0\).</p>
+          <p class="note">Knutson [<a class="ref" href="#r-Knu19">Knu19</a>] proved a more general statement, about <i>equivariant</i> classes of matrix Schubert varieties.</p>
+        </div>
+        <div class="beat" data-beat="5">
+           <p>In both cases, evaluation at \(x=1\) every step is a plain addition of integers: no division, no cancellation.  So these formulas are ideal for computing \(\S_w(1)\).</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s8">
+      <div data-b="1">
+        <p class="center"><span class="box inline">\(\displaystyle x_k\cdot\S_u=\underbrace{\sum_{k&lt;j}\S_{u\cdot t_{kj}}}_{\color{#f3a33d}\text{(A)}}-\underbrace{\sum_{i&lt;k}\S_{u\cdot t_{ik}}}_{\color{#f3a33d}\text{(B)}}\)</span></p>
+        <p class="ann center">sums over \(\ell(ut_{ij})=\ell(u)+1\)</p>
+      </div>
+      <div data-b="2">
+        <p><span class="k">Transition</span>: &ensp;(A) a single term \(\S_w\)</p>
+        <p class="center"><span class="box inline">\(\displaystyle\S_w=x_k\cdot\S_{wt_{kj}}+\sum_{i&lt;k}\S_{wt_{kj}t_{ik}}\)</span></p>
+      </div>
+      <p class="indent" data-b="3">\(\rightsquigarrow\) base case: \(w\) avoids 132, &ensp;\(\S_w=x_1^{\lambda_1}\cdots x_m^{\lambda_m}\)</p>
+      <div data-b="4">
+        <p><span class="k">Co-transition</span>: &ensp;(B) empty</p>
+        <p class="center"><span class="box inline">\(\displaystyle\S_u=\frac{1}{x_k}\sum_{k&lt;j}\S_{u\cdot t_{kj}}\)</span> &ensp;\(\rightsquigarrow\) base case \(\S_{w_0}\)</p>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 9. three ways to compute (try it) -->
+<section class="frame" id="f9" data-title="9 · Four ways to compute">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">9</span>Four ways to compute <span class="try">try it</span></h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>Here are four ways to compute \(\S_w\), all running in your browser with exact integer arithmetic:</p>
+          <ul>
+            <li>divided differences down from \(w_0\), taking the leftmost ascent each time;</li>
+            <li>the transition recursion, down to dominant permutations;</li>
+            <li>the co-transition recursion, up to \(w_0\);</li>
+            <li>the BPD formula, enumerating \(\RBPD(w)\) by droops.</li>
+          </ul>
+          <p>For each, the table gives the time and the amount of intermediate work.</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>Try the buttons, or type a permutation. For small permutations transition is usually fastest. But with polynomials it has to store one for every permutation in the recursion, and on larger examples divided differences can win. The BPD count grows with \(\S_w(1)\) itself.</p>
+          <p class="note">Limits here: divided differences, BPDs, and transition with polynomials \(n\leq10\); co-transition with polynomials \(n\leq9\); at \(x=1\), transition \(n\leq15\) and co-transition \(n\leq14\).</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>Now switch to computing \(\S_w(1)\). Transition becomes plain integer arithmetic: each permutation in the recursion carries a single number. Divided differences cannot take that shortcut, because \(\partial_k\) needs the variables: they have to carry whole polynomials to the end and set \(x=1\) only there.</p>
+          <p>Try \(1432\,10\,9\,8\,7\,6\,5\), the maximizer for \(n=10\): about a second by divided differences, a few milliseconds by transition. And \(w(2,4,8)\), of size 14, is out of reach for divided differences and BPDs here, but takes about a second by transition and two by co-transition.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s-applet">
+      <div data-b="1">
+<div class="applet" id="calculator">
+    <div class="controls">
+      <span class="modes" role="group" aria-label="what to compute">compute
+        <button class="btn" type="button" data-mode="x" aria-pressed="true">\(\S_w(x)\)</button>
+        <button class="btn" type="button" data-mode="1" aria-pressed="false">\(\S_w(1)\)</button>
+      </span>
+    </div>
+    <div class="controls">
+      <label>\(w\) <input type="text" data-w value="1,4,3,2,7,6,5" spellcheck="false" aria-label="permutation"></label>
+      <button class="btn" type="button" data-go>compute</button>
+    </div>
+    <div class="controls">
+      <span class="quick">try:
+        <button class="btn quiet" type="button" data-try="2,1,4,3">2143</button>
+        <button class="btn quiet" type="button" data-try="1,3,2,7,6,5,4">1327654</button>
+        <button class="btn quiet" type="button" data-try="1,2,3,4,5,6,7,9,8">s₈</button>
+        <button class="btn quiet" type="button" data-try="1,3,2,9,8,7,6,5,4">132987654</button>
+        <button class="btn quiet" type="button" data-try="1,4,3,2,10,9,8,7,6,5" title="the maximizer for n = 10">1432 10 9 8 7 6 5</button>
+        <button class="btn quiet" type="button" data-try="2,1,6,5,4,3,14,13,12,11,10,9,8,7" title="w(2,4,8), size 14: only transition, at x = 1">w(2,4,8)</button>
+      </span>
+    </div>
+    <table class="results">
+      <thead><tr><th>method</th><th>time</th><th>work</th><th>\(\S_w(1)\)</th></tr></thead>
+      <tbody>
+        <tr data-m="dd"><td>divided differences</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr data-m="tr"><td>transition</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr data-m="co"><td>co-transition</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr data-m="bpd"><td>reduced BPDs</td><td>—</td><td>—</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <div class="output" data-poly aria-live="polite"></div>
+  </div>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 10. evaluation at x = 1 -->
+<section class="frame" id="f10" data-title="10 · Evaluation at x = 1">
+  <div class="backdrop">
+    <div class="backart" aria-hidden="true"><span class="glyph">#</span></div>
+    <h2 class="frame-head"><span class="n">10</span>Evaluation at \(x=1\)</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>Setting every \(x_i=1\) turns the BPD formula into a count: \(\S_w(1)\) is the number of reduced BPDs of \(w\), and equally the number of reduced ordinary pipe dreams.</p>
+          <p>Macdonald's identity [<a class="ref" href="#r-Mac91">Mac91</a>] gives another expression, as a sum over the reduced words of \(w\):</p>
+          <p class="eq">\[\S_w(1)=\frac{1}{\ell(w)!}\sum_{a\in\Red(w)}a_1a_2\cdots a_{\ell(w)}.\]</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>That suggests an extremal question: which \(w\in S_n\) has the most reduced BPDs?</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>The table gives the maxima for \(n\leq 13\). The maximizers look alike: an increasing sequence of decreasing blocks. "…" marks ties. For \(n=5\), three permutations reach 14: \(12543\), \(15432\) and \(21543\).</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>Merzon and Smirnov [<a class="ref" href="#r-MS16">MS16</a>] computed these maxima up to \(n=10\). They used determinantal formulas (flagged Schur functions) for the candidates.</p>
+        </div>
+        <div class="beat" data-beat="5">
+          <p>Stanley [<a class="ref" href="#r-Sta17">Sta17</a>] took up the asymptotic question, in a paper that also relates these numbers to the Sperner property of the weak order on \(S_n\).</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s10">
+      <p class="s10-top" data-b="1">\(\S_w(1)=\#\RBPD(w)\)</p>
+      <p data-b="2">which \(w\in S_n\) maximizes \(\S_w(1)\)?</p>
+      <div class="s10-row">
+        <div data-b="3">
+<table class="maxtable">
+          <thead><tr><th>\(n\)</th><th>\(\max\S_w(1)\)</th><th>\(w\)</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>1</td><td>1</td></tr>
+            <tr><td>2</td><td>1</td><td>12, 21</td></tr>
+            <tr><td>3</td><td>2</td><td>132</td></tr>
+            <tr><td>4</td><td>5</td><td>1432</td></tr>
+            <tr><td>5</td><td>14</td><td>12543, …</td></tr>
+            <tr><td>6</td><td>84</td><td>126543, …</td></tr>
+            <tr><td>7</td><td>660</td><td>1327654</td></tr>
+            <tr><td>8</td><td>9,438</td><td>13287654</td></tr>
+            <tr><td>9</td><td>163,592</td><td>132987654</td></tr>
+            <tr><td>10</td><td>4,424,420</td><td>1432 10 9 8 7 6 5</td></tr>
+            <tr><td>11</td><td>185,595,800</td><td>1432 11 10 9 8 7 6 5</td></tr>
+            <tr><td>12</td><td>9,222,683,600</td><td>1432 12 11 10 9 8 7 6 5</td></tr>
+            <tr><td>13</td><td>781,260,622,128</td><td>12543 13 12 11 10 9 8 7 6, …</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="s10-notes">
+          <p class="ann" data-b="4">Merzon–Smirnov (2015)<br>determinants, flagged Schur</p>
+          <p class="ann" data-b="5">Stanley (2017)<br>Sperner property of weak order, asymptotics</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 11. layered permutations -->
+<section class="frame" id="f11" data-title="11 · Layered permutations">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">11</span>Layered permutations</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>Some Schubert polynomials have closed forms. For vexillary (2143-avoiding) permutations, \(\S_w\) is a flagged Schur function, given by a Jacobi–Trudi determinant [<a class="ref" href="#r-Wac85">Wac85</a>].</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>For example, take \(w=1^a\times w_0^{(b)}\): the identity on the first \(a\) letters, then a decreasing block of length \(b\). Its principal specialization is a product [<a class="ref" href="#r-FK97">FK97</a>]. It counts certain plane partitions, and the product formula is Proctor's.</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>Block-diagonal permutations factor. If \(w=u\times v\), with \(u\in S_k\) in the first \(k\) positions and \(v\in S_{n-k}\) in the rest, then \(\S_w=\S_u\cdot\S_{1^k\times v}\).</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>Combine the two. A <span class="term">layered</span> permutation \(w(b_1,\dots,b_m)\) is a concatenation of decreasing blocks of lengths \(b_1,\dots,b_m\), and \(\S_{w(b)}(1)\) is a product of the block factors, with \(a_i=b_1+\cdots+b_{i-1}\).</p>
+          <p>Every maximizer in the table is layered: \(1432=w(1,3)\), \(1327654=w(1,2,4)\), \(132987654=w(1,2,6)\), and so on.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s11">
+      <p data-b="1"><span class="k">vexillary</span> \(\Rightarrow\) \(\S_w\) is a flagged Schur function (a determinant)</p>
+      <div class="s11-row" data-b="2">
+        <svg class="blocks" viewBox="0 0 100 100" aria-hidden="true">
+          <rect x="1" y="1" width="98" height="98"/><path d="M45 1V99M1 45H99"/>
+          <g class="dots"><circle cx="8" cy="8" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="28" cy="28" r="2"/><circle cx="38" cy="38" r="2"/><circle cx="93" cy="52" r="2"/><circle cx="83" cy="62" r="2"/><circle cx="73" cy="72" r="2"/><circle cx="63" cy="82" r="2"/><circle cx="53" cy="92" r="2"/></g>
+          <text x="-9" y="26">a</text><text x="103" y="76">b</text>
+        </svg>
+        <p>\(\displaystyle\S_{1^a\times w_0^{(b)}}(1)=\prod_{1\leq i&lt;j\leq b}\frac{2a+i+j-1}{i+j-1}\)</p>
+      </div>
+      <div class="s11-row" data-b="3">
+        <svg class="blocks" viewBox="0 0 100 100" aria-hidden="true">
+          <rect x="1" y="1" width="98" height="98"/><path d="M40 1V99M1 40H99"/>
+          <text x="15" y="25">u</text><text x="65" y="74">v</text>
+        </svg>
+        <p>\(\S_{u\times v}=\S_u\cdot\S_{1^k\times v}\)</p>
+      </div>
+      <div class="s11-row" data-b="4">
+        <div class="fig-perm s11-perm" data-perm="2,1,6,5,4,3,11,10,9,8,7"></div>
+        <p>\(w(2,4,5)=[2,1,\,6,5,4,3,\,11,10,9,8,7]\)<br>\(\displaystyle\S_{w(b)}(1)=\prod_{i}\S_{1^{a_i}\times w_0^{(b_i)}}(1)\)</p>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 12. the best layered permutations (try it) -->
+<section class="frame" id="f12" data-title="12 · The best layered permutations">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">12</span>The best layered permutations <span class="try">try it</span></h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>The product formula makes layered permutations cheap: \(\S_{w(b)}(1)\) for \(w\) of size 400 takes a moment. Choose the block sizes, or let the page find the best layered permutation of a given size. It compares all ways of splitting off a last block, which is the dynamic programming of Morales, Pak and Panova [<a class="ref" href="#r-MPP19">MPP19</a>].</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>Find the best of size 300, say. The blocks, read from the last one backwards, shrink by a nearly constant factor, close to \(\alpha\approx0.433\). The chart shows \(\log_2 v(n)/n^2\) creeping up toward its limit (frame 13).</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>For small \(n\) you can check the whole symmetric group: the last button computes \(\S_w(1)\) by transition for every \(w\in S_n\), \(n\leq8\), and finds that the maximum is always layered, as in the table.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s-applet">
+      <div data-b="1">
+<div class="applet" id="layered">
+    <div class="controls">
+      <label>blocks <input type="text" data-blocks value="1,2,4,10" spellcheck="false" aria-label="block sizes"></label>
+      <button class="btn" type="button" data-go>evaluate</button>
+      <label>best of size \(n\) <input type="number" data-n min="1" max="400" value="17"></label>
+      <button class="btn" type="button" data-best>find</button>
+    </div>
+    <div class="applet-row">
+      <div><div class="panel" data-perm></div><div class="panel-caption" data-permcap></div></div>
+      <div>
+        <div class="readout" data-out aria-live="polite"></div>
+        <svg class="chart" data-chart viewBox="0 0 320 200" role="img" aria-label="log2 v(n)/n^2 against n"></svg>
+        <div class="panel-caption">\(\log_2 v(n)/n^2\) for the best layered permutations, \(n\leq 400\); dashed: the limit \(\approx 0.2932\) [MPP19]</div>
+      </div>
+    </div>
+    <div class="controls" style="margin-top:1.2rem">
+      <button class="btn quiet" type="button" data-brute>check all of \(S_n\) for \(n\leq 8\)</button>
+    </div>
+    <div class="readout" data-bruteout aria-live="polite"></div>
+  </div>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 13. conjectures -->
+<section class="frame" id="f13" data-title="13 · Conjectures">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">13</span>Conjectures</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>Merzon and Smirnov found that for every \(n\leq 10\), as far as they could compute, some maximizer is layered,</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>and they conjectured that this always holds [<a class="ref" href="#r-MS16">MS16</a>].</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>Stanley [<a class="ref" href="#r-Sta17">Sta17</a>] asked about the growth of the maximum \(u(n)\). The table suggests \(\log u(n)\) grows like \(n^2\), and presumably \(\log u(n)/n^2\) has a limit.</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>He showed that all its limit points lie in \([\tfrac14,\tfrac12]\), with logarithms to base 2. The lower bound comes from explicit permutations, the upper from the Cauchy identity for Schubert polynomials.</p>
+          <p class="note">Another upper bound: \(\sum_w\#\RBPD(w)\) is at most the number of \(n\times n\) ASMs, which grows like \((3\sqrt3/4)^{n^2}\). So limit points are at most \(\log_2(3\sqrt3/4)\approx0.377\).</p>
+        </div>
+        <div class="beat" data-beat="5">
+          <p>Morales, Pak and Panova [<a class="ref" href="#r-MPP19">MPP19</a>] solved the problem for layered permutations: for the layered maximum \(v(n)\), \(\log_2 v(n)/n^2\to0.2932362762\ldots\). The optimal block sizes, read backwards, are asymptotically \((1-\alpha)n,\ \alpha(1-\alpha)n,\ \alpha^2(1-\alpha)n,\dots\) with \(\alpha\approx0.4331818\).</p>
+          <p>If Merzon–Smirnov holds, then \(u(n)=v(n)\), and this constant answers Stanley's question.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s13">
+      <p data-b="1"><span class="k">Merzon–Smirnov</span>: for \(n\leq 10\) <span class="ann">(as far as they could compute)</span> the maximizing \(w\) is layered.</p>
+      <p class="box" data-b="2"><span class="k">Conjecture</span> <span class="ann">(Merzon–Smirnov)</span>&ensp; Layered permutations maximize \(\S_w(1)\).</p>
+      <div data-b="3">
+        <p><span class="k">Stanley</span>: &ensp;\(u(n)=\max\{\S_w(1)\mid w\in S_n\}\)</p>
+        <p class="center">"presumably" &ensp;\(\displaystyle\lim_{n\to\infty}\frac{\log_2u(n)}{n^2}\) &ensp;exists<span data-b="4">, &ensp;and lies in \([\tfrac14,\tfrac12]\)</span></p>
+      </div>
+      <div data-b="5">
+        <p><span class="k">Morales–Pak–Panova</span>: &ensp;\(v(n)=\max\{\S_w(1)\mid w\in S_n\text{ layered}\}\)</p>
+        <p class="center">\(\displaystyle\lim_{n\to\infty}\frac{\log_2v(n)}{n^2}\approx0.2932\)</p>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 14. faster computation, and a theorem -->
+<section class="frame" id="f14" data-title="14 · Faster computation, and a theorem">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">14</span>Faster computation, and a theorem</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>To test these conjectures beyond \(n=10\), we needed \(\S_w(1)\) for many permutations of larger size, and fast.</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>In [<a class="ref" href="#r-APP">APP</a>] we implemented three recursions in C++ and Julia and benchmarked them: Macdonald's descent formula, transition, and co-transition.</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>The additions-only recursions win by a wide margin, and transition in exact arithmetic was the fastest on the largest instances. Experiments with AlphaEvolve pointed the same way. Detailed timings are in [<a class="ref" href="#r-APP">APP</a>, §3].</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>Exhaustive search is still out of reach. \(S_{17}\) has \(17!\approx3.6\times10^{14}\) elements. At one second each, which is optimistic at this size, that is more than 11 million years.</p>
+        </div>
+        <div class="beat" data-beat="5">
+          <p>However, along the way we looked hard at the neighbours of the optimal layered permutations…</p>
+        </div>
+        <div class="beat" data-beat="6">
+          <p>…and found that the conjecture fails. The best layered permutation of size 17 is \(w^*=w(1,2,4,10)\). Its two neighbours on the right are about 7.3% and 15.7% better. So Merzon–Smirnov is false at \(n=17\), the first size not settled by computation.</p>
+          <p class="note">The same kind of swap gives counterexamples for \(n=18,19,20\) [<a class="ref" href="#r-APP">APP</a>, §6.3]. It does not help for \(n\leq16\).</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s14">
+      <ul class="s14-list">
+        <li data-b="2"><span class="k">descent</span> (Macdonald)</li>
+        <li data-b="2"><span class="k">transition</span> (Lascoux–Schützenberger)</li>
+        <li data-b="2"><span class="k">co-transition</span> (Knutson)</li>
+      </ul>
+      <p class="s14-win" data-b="3">transition: typically fastest, by a lot</p>
+      <p class="s14-big" data-b="4">\(17!\) seconds \(&gt;\) 11 million years</p>
+      <div class="box s14-thm" data-b="6">
+        <p><span class="k">Theorem</span> <span class="ann">(A.–Panova–Petrov)</span>&ensp; For \(w^*=w(1,2,4,10)\in S_{17}\),</p>
+        <p class="center">\(\S_{w^*}(1)\;&lt;\;\S_{w^*s_7}(1)\;&lt;\;\S_{s_7w^*s_7}(1)\)</p>
+        <table class="s14-vals">
+          <tr><td>\(\S_{w^*}(1)\)</td><td>3,050,684,475,186,219,300,000</td><td></td></tr>
+          <tr><td>\(\S_{w^*s_7}(1)\)</td><td>3,272,424,600,397,137,120,000</td><td class="ann">+7.3%</td></tr>
+          <tr><td>\(\S_{s_7w^*s_7}(1)\)</td><td>3,528,445,515,842,977,489,500</td><td class="ann">+15.7%</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 15. the counterexample -->
+<section class="frame" id="f15" data-title="15 · The counterexample">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">15</span>The counterexample</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>As permutation matrices, with a dot in row \(i\), column \(w(i)\): first \(w^*=[1,\,3,2,\,7,6,5,4,\,17,16,\dots,8]\), the best layered permutation of size 17, with blocks of sizes 1, 2, 4, 10.</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>Next, \(w^*s_7\) swaps the entries in positions 7 and 8: the last entry of the third block and the first entry of the fourth. The two dots that moved are red. This single move already beats every layered permutation of size 17.</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>Multiplying by \(s_7\) on the left as well swaps the values 7 and 8, which moves two more dots, and gains again.</p>
+          <p>The counterexamples are small perturbations of the layered optimum, not something structurally different. That is consistent with the conjecture in frame 20: the layered constant may still be the right growth rate.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s15">
+      <figure data-b="1"><div class="fig-perm" data-perm="1,3,2,7,6,5,4,17,16,15,14,13,12,11,10,9,8"></div><figcaption>\(w^*\)</figcaption></figure>
+      <figure data-b="2"><div class="fig-perm" data-perm="1,3,2,7,6,5,17,4,16,15,14,13,12,11,10,9,8" data-red="6,7"></div><figcaption>\(w^*s_7\) &ensp;<span class="ann">+7.3%</span></figcaption></figure>
+      <figure data-b="3"><div class="fig-perm" data-perm="1,3,2,8,6,5,17,4,16,15,14,13,12,11,10,9,7" data-red="3,6,7,16"></div><figcaption>\(s_7w^*s_7\) &ensp;<span class="ann">+15.7%</span></figcaption></figure>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 16. Grothendieck permutons (try it) -->
+<section class="frame" id="f16" data-title="16 · Grothendieck permutons">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">16</span>Grothendieck permutons <span class="try">try it</span></h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>Morales, Panova, Petrov and Yeliussizov [<a class="ref" href="#r-MPPY24">MPPY24</a>] studied the same questions for Grothendieck polynomials \(\G_w\), the K-theoretic counterparts of Schubert polynomials [<a class="ref" href="#r-LS82b">LS82b</a>].</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>By Weigandt's theorem [<a class="ref" href="#r-Wei21">Wei21</a>], \(\G_w\) is a sum over all BPDs of \(w\), reduced or not. The weight \(\wt^\beta(P)\) involves the blank tiles of \(P\) and a deformation parameter \(\beta\); see [<a class="ref" href="#r-Wei21">Wei21</a>] for its exact form.</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>MPPY take \(w\in S_n\) at random with probability proportional to \(\G_w(1)\) at \(\beta=1\). As \(n\to\infty\), the permutation matrices converge to a deterministic limit, the <span class="term">Grothendieck permuton</span>, with a sharp boundary and Tracy–Widom fluctuations of order \(n^{1/3}\).</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>What makes this tractable is that the measure is easy to sample exactly. \(\G_w(1)\) also counts all pipe dreams, reduced or not, whose Demazure product is \(w\). So flip a fair coin in each cell of the staircase (a cross or a bump), read the crosses as a word, and take its Demazure product.</p>
+          <p>Press run: the picture accumulates the dots \((i,w(i))\) of all samples, next to the one from the talk.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s16">
+      <p data-b="1">\(\G_w\): &ensp;K-theoretic Schubert polynomials</p>
+      <p class="center" data-b="2">\(\displaystyle\G_w(x)=\sum_{P\in\BPD(w)}\wt^\beta(P)\) &ensp;<span class="ann">not just reduced!</span></p>
+      <p data-b="3"><span class="term">Grothendieck permuton</span>: the limit of \(w\) with \(\Pr(w)\propto\G_w(1)\)</p>
+      <div data-b="4">
+<div class="applet" id="pipedreams">
+    <div class="controls">
+      <label>\(n\) <select data-n><option>50</option><option selected>100</option><option>150</option></select></label>
+      <button class="btn" type="button" data-run>run</button>
+      <button class="btn quiet" type="button" data-clear>clear</button>
+      <span class="readout" data-count aria-live="polite"></span>
+    </div>
+    <div class="applet-row">
+      <div><div class="panel"><canvas data-heat width="600" height="600"></canvas></div><div class="panel-caption">accumulated in your browser</div></div>
+      <div><div class="panel"><img src="assets/grothendieck-permuton.jpg" alt="The Grothendieck permuton from the talk: n = 100, 10^5 samples." width="800" height="800" loading="lazy"></div><div class="panel-caption">from the talk: \(n=100\), \(10^5\) samples</div></div>
+    </div>
+  </div>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 17. sampling Schubert -->
+<section class="frame" id="f17" data-title="17 · Sampling Schubert">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">17</span>Sampling Schubert</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>This is the Grothendieck permuton from the talk: the density of dots of \(10^5\) random permutations of size 100, sampled exactly [<a class="ref" href="#r-MPPY24">MPPY24</a>]. Note the sharp, bright boundary in the southeast.</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>For Schubert, the analogous measure is \(\Pr(w)\propto\S_w(1)=\#\RBPD(w)\). Equivalently, pick a uniformly random reduced BPD of size \(n\) and read its permutation.</p>
+          <p>No exact sampler is known, so we use Markov chains. The naive chain makes the local \(2\times2\) moves of the six-vertex model and rejects any move that would make two pipes cross twice. Here is its average at \(n=60\).</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>Something is wrong: the isolated dark cells are chains that got stuck. Under the reducedness constraint, the local moves can trap a chain for a very long time [<a class="ref" href="#r-APP">APP</a>, §5.1]. Whether the \(2\times2\) moves alone even connect all reduced BPDs is open [<a class="ref" href="#r-APP">APP</a>, Conj. 4.2].</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>Adding droops and undroops as moves makes the chain provably ergodic, with the uniform distribution on reduced BPDs as its stationary measure [<a class="ref" href="#r-APP">APP</a>, Cor. 5.5]. With a burn-in of \(10^{10}\) steps and \(10^5\) samples at \(n=100\), about three hours on the University of Virginia's cluster, it gives the picture on the right. That looks like a Schubert permuton: the same overall shape as Grothendieck's, with a different boundary.</p>
+          <p class="note">For all BPDs, the extreme chains started from the identity and from \(w_0\) can be coupled monotonically, and coupling from the past [<a class="ref" href="#r-PW96">PW96</a>] gives exact samples. Reducedness breaks the lattice structure behind this, and naive coupling then coalesces falsely [<a class="ref" href="#r-APP">APP</a>, §4]. So these samples are approximate.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s17">
+      <figure data-b="1">
+        <img src="assets/grothendieck-permuton.jpg" alt="Grothendieck permuton: density of 10^5 random permutations of size 100." width="800" height="800">
+        <figcaption>Grothendieck permuton<br>\(n=100\), \(10^5\) samples, exact</figcaption>
+      </figure>
+      <figure>
+        <div class="stack-imgs">
+          <img data-b="2-3" src="assets/schubert-mcmc-naive.jpg" alt="Naive Schubert MCMC sampling at n = 60, with two isolated dark cells near the right edge." width="780" height="780">
+          <svg data-b="3-3" class="stuck" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="94.5" cy="72" rx="6" ry="6.5"/><ellipse cx="96" cy="88.5" rx="5.5" ry="6"/></svg>
+          <img data-b="4" src="assets/schubert-permuton.jpg" alt="MCMC Schubert average: n = 100, 10^5 samples." width="800" height="800">
+        </div>
+        <figcaption class="stack-caps">
+          <span data-b="2-3">naive Schubert MCMC, \(n=60\)<span data-b="3-3"><br>\(\rightarrow\) stuck chains!</span></span>
+          <span data-b="4">MCMC Schubert average<br>\(n=100\), \(10^5\) samples, \(10^{10}\)-step burn-in</span>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 18. a BPD sampler (try it) -->
+<section class="frame" id="f18" data-title="18 · A BPD sampler">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">18</span>A BPD sampler <span class="try">try it</span></h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>This is the chain of <a href="https://people.math.osu.edu/anderson.2804/bpd-markov/bpd-markov.html">bpd-markov</a>, with the pipes coloured by the column where they enter. It has three modes.</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p><span class="term">All BPDs.</span> Two copies of the chain run with the same random choices, one started from the Rothe BPD of the identity and one from that of \(w_0\), until they meet. The moves are \(2\times2\) flips, which change the permutation. At larger \(n\) the met chains show frozen corners around a disordered middle: the arctic curve of frame 19.</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p><span class="term">Reduced, flips only.</span> A single chain from \(w_0\) that rejects flips which would make two pipes cross twice. This is the naive chain that gets stuck.</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p><span class="term">Reduced, flips + droops.</span> The same chain, but a quarter of the proposals are droops or undroops on random rectangles, as in [<a class="ref" href="#r-APP">APP</a>, Def. 5.7]. Watch \(\ell(w)/\binom n2\) settle down.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s-applet">
+      <div data-b="1">
+<div class="applet" id="sampler">
+    <div class="controls">
+      <label>mode <select data-mode><option value="all">all BPDs (coupled)</option><option value="naive">reduced, flips only</option><option value="droops" selected>reduced, flips + droops</option></select></label>
+      <label>\(n\) <input type="number" data-n min="3" max="80" value="30"></label>
+      <label>speed <input type="range" data-speed min="0" max="6" step="1" value="4" aria-label="steps per frame"></label>
+      <button class="btn" type="button" data-start>start</button>
+      <button class="btn quiet" type="button" data-step>step</button>
+      <button class="btn quiet" type="button" data-reset>reset</button>
+    </div>
+    <div class="readout" data-stat aria-live="polite"></div>
+    <div class="applet-row sampler-row">
+      <div><div class="panel"><canvas data-c0 width="720" height="720"></canvas></div><div class="panel-caption" data-cap0></div></div>
+      <div data-second><div class="panel"><canvas data-c1 width="720" height="720"></canvas></div><div class="panel-caption" data-cap1></div></div>
+    </div>
+  </div>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 19. random BPDs -->
+<section class="frame" id="f19" data-title="19 · Random BPDs">
+  <div class="backdrop">
+    <h2 class="frame-head"><span class="n">19</span>Random BPDs</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>What do the random BPDs themselves look like? For all BPDs of size \(n\), the bijection with ASMs turns this into the six-vertex model with domain-wall boundary at its "ice" point. A uniformly random ASM has frozen corners and a disordered middle, separated by an arctic curve.</p>
+          <p class="note">For uniform ASMs the curve is not quite a circle; it was predicted by Colomo and Pronko [<a class="ref" href="#r-CP10">CP10</a>] and proved by Aggarwal [<a class="ref" href="#r-Agg20">Agg20</a>].</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>What about uniformly random <i>reduced</i> BPDs?</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>On the left is a random reduced BPD (the one on the title screen, of size 48). On the right is the Schubert permuton from frame 17.</p>
+          <p>The BPD has a large blank region in the northwest, frozen pipes along the left and bottom, and a bundle of nearly parallel pipes running out to the right edge. The southeast edge of its disordered region seems to follow the bright boundary of the permuton.</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s19">
+      <p data-b="1">BPD \(\leftrightarrow\) ASM &ensp;\(\Rightarrow\)&ensp; a random BPD has an <span class="term">arctic curve</span></p>
+      <p data-b="2">random <u>reduced</u> BPDs?</p>
+      <div class="s19-imgs" data-b="3">
+        <figure><canvas class="random-rbpd" width="700" height="700" role="img" aria-label="A random reduced BPD of size 48 with coloured pipes."></canvas><figcaption>a random reduced BPD, \(n=48\)</figcaption></figure>
+        <figure><img src="assets/schubert-permuton.jpg" alt="The Schubert permuton from MCMC, n = 100." width="800" height="800"><figcaption>the Schubert permuton (MCMC), \(n=100\)</figcaption></figure>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+<!-- ================================================================== 20. questions -->
+<section class="frame" id="f20" data-title="20 · Questions">
+  <div class="backdrop">
+    <div class="backart" aria-hidden="true"><span class="glyph">?</span></div>
+    <h2 class="frame-head"><span class="n">20</span>Questions</h2>
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p>For each \(n=17,18,19,20\) there is a permutation beating every layered one; at each size it is a single swap away from the layered optimum [<a class="ref" href="#r-APP">APP</a>, §6.3].</p>
+        </div>
+        <div class="beat" data-beat="2">
+          <p>But perhaps the conjecture fails only at lower order. Is the growth rate of the true maximum \(u(n)\) still that of the layered maximum \(v(n)\), the Morales–Pak–Panova constant \(0.2932\ldots\)?</p>
+        </div>
+        <div class="beat" data-beat="3">
+          <p>The evidence from sampling says yes [<a class="ref" href="#r-APP">APP</a>, Conj. 6.6]. The counterexamples gain a few percent, which is invisible on the scale of \(2^{0.29n^2}\).</p>
+        </div>
+        <div class="beat" data-beat="4">
+          <p>Second: is there a limit shape for uniformly random reduced BPDs, with frozen regions and an arctic curve, as for ASMs [<a class="ref" href="#r-APP">APP</a>, Conj. 6.2]? Unlike the ASM picture, it does not appear to have a quarter-turn symmetry.</p>
+        </div>
+        <div class="beat" data-beat="5">
+          <p>Third: do the random permutations \(w\), with \(\Pr(w)\propto\S_w(1)\), converge to a deterministic Schubert permuton, and what is the curve bounding it [<a class="ref" href="#r-APP">APP</a>, Conj. 6.1]? Its southeast boundary does not look like the quarter circle of the Grothendieck case.</p>
+        </div>
+        <div class="beat" data-beat="6">
+          <p>The pictures of frame 19 suggest a link between the two. Our conjecture: the southeast arc of the arctic curve of a random reduced BPD coincides with the southeast boundary of the Schubert permuton [<a class="ref" href="#r-APP">APP</a>].</p>
+        </div>
+      </div>
+    </div>
+    <div class="stage s20">
+      <p data-b="1"><span class="qn">①</span> For \(n=17,\dots,20\) there are counterexamples to Merzon–Smirnov.</p>
+      <p class="indent" data-b="2">Is it still true that \(\displaystyle\lim_{n\to\infty}\frac{\log u(n)}{n^2}\overset{?}{=}\lim_{n\to\infty}\frac{\log v(n)}{n^2}\approx0.29\ldots\)</p>
+      <p class="indent" data-b="3">\(\rightarrow\) evidence from sampling points to <span class="term">yes</span>.</p>
+      <p data-b="4"><span class="qn">②</span> What is the shape of a random reduced BPD?</p>
+      <p data-b="5"><span class="qn">③</span> Does a limiting <span class="term">Schubert permuton</span> exist? What is its bounding curve?</p>
+      <p class="box" data-b="6"><span class="k">Conjecture</span> <span class="ann">(APP)</span>&ensp; The answers to ② and ③ are the same: the southeast bounding curves agree.</p>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+
+ <!-- ================================================================== end 
+<section class="thanks" aria-label="Thank you">
+  <img src="assets/polynomial-output.jpg" alt="" width="1080" height="926" loading="lazy">
+  <p>thank you!</p>
+</section>
+-->
+<!--
+<section class="frame" aria-label="Acknowledgements">
+  <div class="col">
+    <div class="beats">
+      <div class="beat" data-beat="1">
+        <p>Thanks to my coauthors Greta Panova and Leonid Petrov, to Alejandro Morales and Linus Setiabrata for many enlightening and enjoyable discussions about this topic, to François Bergeron for inspirational conversations about different ways of presenting mathematics, and to Liz Vivas for comments on an earlier draft.</p>
+      </div>
+    </div>
+  </div>
+ <!-- <img src="assets/polynomial-output.jpg" alt="" width="1080" height="926" loading="lazy"> 
+  <p><i>thanks to my coauthors Greta Panova and Leonid Petrov, to Alejandro Morales and Linus Setiabrata for many enlightening and enjoyable conversations about this topic, to François Bergeron for inspirational conversations about different ways of presenting mathematics, and to Liz Vivas for comments on an earlier draft.</i></p> -->
+</section>
+-->
+
+<section class="frame text-frame" id="intro" data-title="Acknowledgements">
+  <div class="backdrop">
+    <div class="col">
+      <div class="beats">
+        <div class="beat" data-beat="1">
+          <p class="abstract">
+             <i>Thanks to my coauthors Greta Panova and Leonid Petrov, to Alejandro Morales and Linus Setiabrata for many enlightening and enjoyable discussions about this topic, to François Bergeron for inspirational conversations about different ways of presenting mathematics, and to Liz Vivas for comments on an earlier draft.</i>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="track" aria-hidden="true"><i class="tick"></i><i class="tick"></i><i class="tick"></i><i class="tick"></i></div>
+</section>
+
+ 
+
+
+<section class="refs" id="references">
+  <h2>references</h2>
+  <ol>
+    <li id="r-Agg20"><span class="lab">[Agg20]</span>A. Aggarwal, Arctic boundaries of the ice model on three-bundle domains, <i>Invent. Math.</i> 220 (2020), 611–671.</li>
+    <li id="r-APP"><span class="lab">[APP]</span>D. Anderson, G. Panova, L. Petrov, Computation and sampling for Schubert specializations, <a href="https://arxiv.org/abs/2603.20104">arXiv:2603.20104</a>.</li>
+    <li id="r-BB93"><span class="lab">[BB93]</span>N. Bergeron, S. Billey, RC-graphs and Schubert polynomials, <i>Experiment. Math.</i> 2 (1993), 257–269.</li>
+    <li id="r-BJS93"><span class="lab">[BJS93]</span>S. Billey, W. Jockusch, R. Stanley, Some combinatorial properties of Schubert polynomials, <i>J. Algebraic Combin.</i> 2 (1993), 345–374.</li>
+    <li id="r-CP10"><span class="lab">[CP10]</span>F. Colomo, A. Pronko, The limit shape of large alternating sign matrices, <i>SIAM J. Discrete Math.</i> 24 (2010), 1558–1571.</li>
+    <li id="r-FK96"><span class="lab">[FK96]</span>S. Fomin, A. N. Kirillov, The Yang–Baxter equation, symmetric functions, and Schubert polynomials, <i>Discrete Math.</i> 153 (1996), 123–143, <a href="https://doi.org/10.1016/0012-365X(95)00132-G">doi:10.1016/0012-365X(95)00132-G</a>.</li>
+    <li id="r-FK97"><span class="lab">[FK97]</span>S. Fomin, A. N. Kirillov, Reduced words and plane partitions, <i>J. Algebraic Combin.</i> 6 (1997), 311–319.</li>
+    <li id="r-FS94"><span class="lab">[FS94]</span>S. Fomin, R. Stanley, Schubert polynomials and the nil-Coxeter algebra, <i>Adv. Math.</i> 103 (1994), 196–207.</li>
+    <li id="r-Ful92"><span class="lab">[Ful92]</span>W. Fulton, Flags, Schubert polynomials, degeneracy loci, and determinantal formulas, <i>Duke Math. J.</i> 65 (1992), 381–420.</li>
+    <li id="r-GH23"><span class="lab">[GH23]</span>Y. Gao, D. Huang, The canonical bijection between pipe dreams and bumpless pipe dreams, <i>Int. Math. Res. Not.</i> (2023), <a href="https://arxiv.org/abs/2108.11438">arXiv:2108.11438</a>.</li>
+    <li id="r-Hua23"><span class="lab">[Hua23]</span>D. Huang, Bijective proofs of Monk's rule for Schubert and double Schubert polynomials with bumpless pipe dreams, <i>Electron. J. Combin.</i> 30(3) (2023), <a href="https://arxiv.org/abs/2010.15048">arXiv:2010.15048</a>.</li>
+    <li id="r-KW"><span class="lab">[KW]</span>P. Klein, A. Weigandt, Bumpless pipe dreams encode Gröbner geometry of Schubert polynomials, <a href="https://arxiv.org/abs/2108.08370">arXiv:2108.08370</a>.</li>
+    <li id="r-Knu19"><span class="lab">[Knu19]</span>A. Knutson, Schubert polynomials, pipe dreams, equivariant classes, and a co-transition formula, <a href="https://arxiv.org/abs/1909.13777">arXiv:1909.13777</a>.</li>
+    <li id="r-KM05"><span class="lab">[KM05]</span>A. Knutson, E. Miller, Gröbner geometry of Schubert polynomials, <i>Ann. of Math.</i> 161 (2005), 1245–1318, <a href="https://arxiv.org/abs/math/0110058">arXiv:math/0110058</a>.</li>
+    <li id="r-LLS21"><span class="lab">[LLS21]</span>T. Lam, S. J. Lee, M. Shimozono, Back stable Schubert calculus, <i>Compos. Math.</i> 157 (2021), 883–962, <a href="https://arxiv.org/abs/1806.11233">arXiv:1806.11233</a>.</li>
+    <li id="r-LS82"><span class="lab">[LS82]</span>A. Lascoux, M.-P. Schützenberger, Polynômes de Schubert, <i>C. R. Acad. Sci. Paris Sér. I</i> 294 (1982), 447–450.</li>
+    <li id="r-LS82b"><span class="lab">[LS82b]</span>A. Lascoux, M.-P. Schützenberger, Structure de Hopf de l'anneau de cohomologie et de l'anneau de Grothendieck d'une variété de drapeaux, <i>C. R. Acad. Sci. Paris Sér. I</i> 295 (1982), 629–633.</li>
+    <li id="r-LS85"><span class="lab">[LS85]</span>A. Lascoux, M.-P. Schützenberger, Schubert polynomials and the Littlewood–Richardson rule, <i>Lett. Math. Phys.</i> 10 (1985), 111–124.</li>
+    <li id="r-Mac91"><span class="lab">[Mac91]</span>I. G. Macdonald, <i>Notes on Schubert polynomials</i>, Publ. LACIM 6, Université du Québec à Montréal, 1991.</li>
+    <li id="r-MS16"><span class="lab">[MS16]</span>G. Merzon, E. Smirnov, Determinantal identities for flagged Schur and Schubert polynomials, <i>Eur. J. Math.</i> 2 (2016), 227–245, <a href="https://arxiv.org/abs/1410.6857">arXiv:1410.6857</a>.</li>
+    <li id="r-Mon59"><span class="lab">[Mon59]</span>D. Monk, The geometry of flag manifolds, <i>Proc. London Math. Soc.</i> (3) 9 (1959), 253–286.</li>
+    <li id="r-MPP19"><span class="lab">[MPP19]</span>A. H. Morales, I. Pak, G. Panova, Asymptotics of principal evaluations of Schubert polynomials for layered permutations, <i>Proc. Amer. Math. Soc.</i> 147 (2019), 1377–1389, <a href="https://arxiv.org/abs/1805.04341">arXiv:1805.04341</a>.</li>
+    <li id="r-MPPY24"><span class="lab">[MPPY24]</span>A. H. Morales, G. Panova, L. Petrov, D. Yeliussizov, Grothendieck shenanigans: permutons from pipe dreams via integrable probability, <a href="https://arxiv.org/abs/2407.21653">arXiv:2407.21653</a>.</li>
+    <li id="r-PW96"><span class="lab">[PW96]</span>J. G. Propp, D. B. Wilson, Exact sampling with coupled Markov chains and applications to statistical mechanics, <i>Random Structures Algorithms</i> 9 (1996), 223–252.</li>
+    <li id="r-Sta17"><span class="lab">[Sta17]</span>R. P. Stanley, Some Schubert shenanigans, <a href="https://arxiv.org/abs/1704.00851">arXiv:1704.00851</a>.</li>
+    <li id="r-Wac85"><span class="lab">[Wac85]</span>M. L. Wachs, Flagged Schur functions, Schubert polynomials, and symmetrizing operators, <i>J. Combin. Theory Ser. A</i> 40 (1985), 276–289.</li>
+    <li id="r-Wei21"><span class="lab">[Wei21]</span>A. Weigandt, Bumpless pipe dreams encode Grothendieck polynomials, <a href="https://arxiv.org/abs/2003.07342">arXiv:2003.07342</a>.</li>
+  </ol>
+</section>
+
+</main>
+</body>
+</html>
